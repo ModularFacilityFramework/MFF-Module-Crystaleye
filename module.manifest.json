@@ -1,9 +1,9 @@
 {
-  "id": "example",
-  "label": "Example Module",
-  "version": "0.1.20",
-  "tablePrefix": "example_",
-  "mountPath": "/example",
+  "id": "crystaleye",
+  "label": "CrystalEye",
+  "version": "0.1.2",
+  "tablePrefix": "crystaleye_",
+  "mountPath": "/crystaleye",
   "backendEntry": "backend/index.js",
   "frontendEntry": "frontend/index.js"
 }
