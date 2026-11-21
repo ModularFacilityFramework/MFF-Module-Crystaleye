@@ -63,7 +63,7 @@ function Dashboard({ coreApi }) {
   const [access, setAccess] = useState(null);
   // Selected tab survives leaving the page and reloads, per user. A saved tab
   // that is gone or no longer visible falls back to the first one below.
-  const [activeTab, setActiveTab] = usePageState(coreApi, 'dashboard.activeTab', null);
+  const [activeTab, setActiveTab] = usePageState(coreApi, 'crystaleye.dashboard.activeTab', null, v => v === null || typeof v === 'string');
 
   useEffect(() => {
     api.get('/crystaleye/page-access')

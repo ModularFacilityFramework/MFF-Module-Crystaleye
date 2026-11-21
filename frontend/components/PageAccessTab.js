@@ -22,7 +22,7 @@ function PageAccessTab({ coreApi }) {
   const [savedAccess, setSavedAccess] = useState({});
   // Unsaved checkbox edits are a form draft: kept per user across leaving the
   // page and reloads until saved or discarded (null = no draft).
-  const [draft, setDraft] = usePageState(coreApi, 'pageAccess.draft', null);
+  const [draft, setDraft, resetDraft] = usePageState(coreApi, 'crystaleye.pageAccess.draft', null, v => v === null || (typeof v === 'object' && !Array.isArray(v)));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -56,7 +56,7 @@ function PageAccessTab({ coreApi }) {
     setSaving(true);
     setError('');
     api.put('/crystaleye/page-access', { access })
-      .then(() => { setSavedAccess(access); setDraft(null); setSaved(true); })
+      .then(() => { setSavedAccess(access); resetDraft(); setSaved(true); })
       .catch(err => setError(err.message))
       .finally(() => setSaving(false));
   }
@@ -87,7 +87,7 @@ function PageAccessTab({ coreApi }) {
       {canManageUsers && (
         <div>
           <button style={saveButtonStyle} onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
-          {hasDraft && <button style={discardButtonStyle} onClick={() => setDraft(null)} disabled={saving}>Discard changes</button>}
+          {hasDraft && <button style={discardButtonStyle} onClick={resetDraft} disabled={saving}>Discard changes</button>}
           {hasDraft && <span style={hintStyle}>Unsaved changes</span>}
           {saved && <span style={savedChipStyle}>Saved</span>}
         </div>
