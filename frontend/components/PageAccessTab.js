@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import usePageState from '../hooks/usePageState';
 
 const wrapperStyle = { border: '1px solid #ddd', borderRadius: '4px', overflow: 'auto' };
 const tableStyle = { width: '100%', borderCollapse: 'collapse' };
@@ -9,6 +10,7 @@ const loadingStyle = { textAlign: 'center', padding: '20px' };
 const errorStyle = { textAlign: 'center', padding: '20px', color: 'red', backgroundColor: '#ffeeee', borderRadius: '4px', margin: '10px 0' };
 const hintStyle = { fontSize: '12px', color: '#856404', backgroundColor: '#fff3cd', border: '1px solid #ffc107', borderRadius: '4px', padding: '8px 12px', display: 'inline-block', marginBottom: '12px' };
 const saveButtonStyle = { padding: '5px 10px', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', backgroundColor: '#007bff', marginTop: '12px' };
+const discardButtonStyle = { padding: '5px 10px', border: '1px solid #6c757d', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', backgroundColor: 'white', color: '#6c757d', marginTop: '12px', marginLeft: '8px' };
 const savedChipStyle = { display: 'inline-block', padding: '2px 6px', margin: '0 0 0 10px', borderRadius: '3px', fontSize: '11px', color: 'white', backgroundColor: '#28a745' };
 
 function PageAccessTab({ coreApi }) {
@@ -17,7 +19,10 @@ function PageAccessTab({ coreApi }) {
   const { canManageUsers } = useRoles(userData);
   const [pages, setPages] = useState([]);
   const [roles, setRoles] = useState([]);
-  const [access, setAccess] = useState({});
+  const [savedAccess, setSavedAccess] = useState({});
+  // Unsaved checkbox edits are a form draft: kept per user across leaving the
+  // page and reloads until saved or discarded (null = no draft).
+  const [draft, setDraft] = usePageState(coreApi, 'pageAccess.draft', null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -25,26 +30,33 @@ function PageAccessTab({ coreApi }) {
 
   useEffect(() => {
     api.get('/crystaleye/page-access')
-      .then(res => { setPages(res.data.pages); setRoles(res.data.roles); setAccess(res.data.access); })
+      .then(res => { setPages(res.data.pages); setRoles(res.data.roles); setSavedAccess(res.data.access); })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false));
   }, [api]);
 
+  // Draft wins over the server copy; entries for pages or roles that no
+  // longer exist are dropped so a stale draft never errors.
+  const hasDraft = canManageUsers && draft !== null && typeof draft === 'object';
+  const access = {};
+  for (const page of pages) {
+    const source = hasDraft && Array.isArray(draft[page.key]) ? draft[page.key] : (savedAccess[page.key] || []);
+    access[page.key] = source.filter(role => roles.includes(role));
+  }
+
   function toggleRole(pageKey, role) {
     if (!canManageUsers) return;
     setSaved(false);
-    setAccess(prev => {
-      const current = prev[pageKey] || [];
-      const next = current.includes(role) ? current.filter(r => r !== role) : [...current, role];
-      return { ...prev, [pageKey]: next };
-    });
+    const current = access[pageKey] || [];
+    const next = current.includes(role) ? current.filter(r => r !== role) : [...current, role];
+    setDraft({ ...access, [pageKey]: next });
   }
 
   function handleSave() {
     setSaving(true);
     setError('');
     api.put('/crystaleye/page-access', { access })
-      .then(() => setSaved(true))
+      .then(() => { setSavedAccess(access); setDraft(null); setSaved(true); })
       .catch(err => setError(err.message))
       .finally(() => setSaving(false));
   }
@@ -75,6 +87,8 @@ function PageAccessTab({ coreApi }) {
       {canManageUsers && (
         <div>
           <button style={saveButtonStyle} onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
+          {hasDraft && <button style={discardButtonStyle} onClick={() => setDraft(null)} disabled={saving}>Discard changes</button>}
+          {hasDraft && <span style={hintStyle}>Unsaved changes</span>}
           {saved && <span style={savedChipStyle}>Saved</span>}
         </div>
       )}

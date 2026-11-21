@@ -15,6 +15,7 @@
 import React, { useEffect, useState } from 'react';
 import OverviewTab from './OverviewTab';
 import PageAccessTab from './PageAccessTab';
+import usePageState from '../hooks/usePageState';
 
 // 'page-access' is deliberately not in here - it's staff-only by the same
 // canManageUsers check that gates editing it in PageAccessTab.js, not
@@ -60,7 +61,9 @@ function Dashboard({ coreApi }) {
   // (same as elsewhere in this module), everyone else only sees a tab once
   // one of their roles has been explicitly granted it there.
   const [access, setAccess] = useState(null);
-  const [activeTab, setActiveTab] = useState(null);
+  // Selected tab survives leaving the page and reloads, per user. A saved tab
+  // that is gone or no longer visible falls back to the first one below.
+  const [activeTab, setActiveTab] = usePageState(coreApi, 'dashboard.activeTab', null);
 
   useEffect(() => {
     api.get('/crystaleye/page-access')
