@@ -4,7 +4,9 @@
 //
 // `token` is the calling user's own Authorization header (req.headers.authorization):
 // Science applies that user's project rights (write is needed; an archived
-// project answers 409). Like coreApi.callModule, these never throw and return
+// project answers 409). Whatever creates a plate must first check, with
+// coreApi.projects.access, that the user can write and the project is not archived.
+// Like coreApi.callModule, these never throw and return
 // { ok, status, data, error }.
 const ITEM_TYPE = 'plate';
 
@@ -15,7 +17,7 @@ function registerPlateItem(coreApi, token, projectId, plate) {
       item_id: String(plate.id),
       title: plate.title,
       status: plate.status,
-      link: '/crystaleye' // in-app path; point at the plate itself once it has a page
+      link: '/dashboard?tab=crystaleye' // this module's dashboard tab; point at the plate itself once it has a page
     }
   });
 }
