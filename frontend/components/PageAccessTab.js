@@ -13,6 +13,11 @@ const saveButtonStyle = { padding: '5px 10px', color: 'white', border: 'none', b
 const discardButtonStyle = { padding: '5px 10px', border: '1px solid #6c757d', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', backgroundColor: 'white', color: '#6c757d', marginTop: '12px', marginLeft: '8px' };
 const savedChipStyle = { display: 'inline-block', padding: '2px 6px', margin: '0 0 0 10px', borderRadius: '3px', fontSize: '11px', color: 'white', backgroundColor: '#28a745' };
 
+// Only for a core older than v0.1.223 (no shared table sorting): rows stay in
+// the order given and the headers are plain.
+const useUnsortedRows = rows => ({ rows });
+const PlainHeader = ({ table, column, label, ...props }) => <th {...props} />;
+
 function PageAccessTab({ coreApi }) {
   const { api, useAuth, useRoles } = coreApi;
   const { userData } = useAuth();
@@ -44,6 +49,17 @@ function PageAccessTab({ coreApi }) {
     access[page.key] = source.filter(role => roles.includes(role));
   }
 
+  // Every column sorts with core's shared table sorting ("Sortable tables" in
+  // docs/MFF-Core_module-core-api.md), saved per user. A role column sorts on
+  // whether the page is granted to that role, as shown (draft included).
+  const columns = { page: page => page.label };
+  for (const role of roles) {
+    columns[`role:${role}`] = { value: page => (access[page.key].includes(role) ? 1 : 0), type: 'number' };
+  }
+  const useRows = coreApi.useSortedRows || useUnsortedRows;
+  const table = useRows(pages, columns, { rememberAs: 'crystaleye.pageAccess.table' });
+  const SortHeader = (coreApi.useSortedRows && coreApi.ui && coreApi.ui.SortHeader) || PlainHeader;
+
   function toggleRole(pageKey, role) {
     if (!canManageUsers) return;
     setSaved(false);
@@ -69,9 +85,14 @@ function PageAccessTab({ coreApi }) {
       {!canManageUsers && <p style={hintStyle}>Read-only - only staff-level users in this module can change page access.</p>}
       <div style={wrapperStyle}>
         <table style={tableStyle}>
-          <thead style={theadStyle}><tr><th style={thStyle}>Page</th>{roles.map(role => <th key={role} style={thStyle}>{role}</th>)}</tr></thead>
+          <thead style={theadStyle}>
+            <tr>
+              <SortHeader table={table} column="page" label="Page" style={thStyle}>Page</SortHeader>
+              {roles.map(role => <SortHeader key={role} table={table} column={`role:${role}`} label={role} style={thStyle}>{role}</SortHeader>)}
+            </tr>
+          </thead>
           <tbody>
-            {pages.map(page => (
+            {table.rows.map(page => (
               <tr key={page.key}>
                 <td style={tdStyle}>{page.label}</td>
                 {roles.map(role => (
