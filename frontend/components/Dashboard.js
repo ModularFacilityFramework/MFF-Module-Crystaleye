@@ -50,6 +50,8 @@ const contentPanelStyle = {
   borderRadius: '0 0 4px 4px'
 };
 
+const pickerStyle = { marginBottom: '20px' };
+
 const loadingStyle = { textAlign: 'center', padding: '20px' };
 
 function Dashboard({ coreApi }) {
@@ -63,6 +65,12 @@ function Dashboard({ coreApi }) {
   const [access, setAccess] = useState(null);
   // Selected tab survives leaving the page and reloads, per user. A saved tab
   // that is gone or no longer visible falls back to the first one below.
+  // The chosen Science project, which the module's content is filtered by. The
+  // picker itself remembers it per user (rememberAs) and reports it through
+  // onChange, including once on first render and when it is no longer usable.
+  const [projectId, setProjectId] = useState(null);
+  const [project, setProject] = useState(null);
+  const ProjectPicker = coreApi.ui && coreApi.ui.ProjectPicker;
   const [activeTab, setActiveTab] = usePageState(coreApi, 'crystaleye.dashboard.activeTab', null, v => v === null || typeof v === 'string');
 
   useEffect(() => {
@@ -84,6 +92,18 @@ function Dashboard({ coreApi }) {
 
   return (
     <div>
+      <div style={pickerStyle}>
+        {ProjectPicker ? (
+          <ProjectPicker
+            mode="single"
+            rememberAs="crystaleye.dashboard.project"
+            value={projectId}
+            onChange={(id, chosen) => { setProjectId(id); setProject(chosen || null); }}
+          />
+        ) : (
+          <div>Projects are not available on this version of core.</div>
+        )}
+      </div>
       <div style={tabBarStyle}>
         {visibleTabs.map(tab => (
           <div
@@ -96,7 +116,7 @@ function Dashboard({ coreApi }) {
         ))}
       </div>
       <div style={contentPanelStyle}>
-        <ActiveComponent coreApi={coreApi} />
+        <ActiveComponent coreApi={coreApi} projectId={projectId} project={project} />
       </div>
     </div>
   );
