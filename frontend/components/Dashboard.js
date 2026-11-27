@@ -50,6 +50,10 @@ const contentPanelStyle = {
   borderRadius: '0 0 4px 4px'
 };
 
+// Core's own-page slot (registerMenuPage) shrinks its content to fit; take the
+// full width, as inside the Dashboard tab.
+const rootStyle = { width: '100%' };
+
 const pickerStyle = { marginBottom: '20px' };
 
 const loadingStyle = { textAlign: 'center', padding: '20px' };
@@ -91,13 +95,15 @@ function Dashboard({ coreApi }) {
   const ActiveComponent = currentTab.component;
 
   return (
-    <div>
+    <div style={rootStyle}>
       <div style={pickerStyle}>
         {ProjectPicker ? (
           <ProjectPicker
             mode="single"
             rememberAs="crystaleye.dashboard.project"
-            value={projectId}
+            // Never an explicit null: core's picker restores the remembered
+            // project only while `value` is undefined.
+            value={projectId === null ? undefined : projectId}
             onChange={(id, chosen) => { setProjectId(id); setProject(chosen || null); }}
           />
         ) : (
