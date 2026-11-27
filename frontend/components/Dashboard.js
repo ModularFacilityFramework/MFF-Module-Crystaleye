@@ -50,9 +50,10 @@ const contentPanelStyle = {
   borderRadius: '0 0 4px 4px'
 };
 
-// Core's own-page slot (registerMenuPage) shrinks its content to fit; take the
-// full width, as inside the Dashboard tab.
-const rootStyle = { width: '100%' };
+// Core's own-page slot (registerMenuPage) is a flex row beside the sidebar: take
+// the full width, as inside the Dashboard tab, and allow shrinking (minWidth) so
+// that a wide table scrolls in its own box instead of widening the page.
+const rootStyle = { width: '100%', minWidth: 0 };
 
 const noticeStyle = { marginBottom: '20px' };
 
