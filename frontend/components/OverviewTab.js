@@ -1,13 +1,16 @@
-// The "Overview" tab inside Dashboard.js: the plates of the project chosen in
-// the picker at the top of the module. There are no plates yet, so the list is
-// a placeholder. Only ever touches core through the coreApi prop passed down
-// from frontend/index.js's register() call. See
+// The "Overview" tab inside Dashboard.js: the plates of the project whose tab
+// is chosen at the top of the module (core's ProjectTabs). There are no plates
+// yet, so the list is a placeholder. Only ever touches core through the coreApi
+// prop passed down from frontend/index.js's register() call. See
 // docs/MFF-Core_module-core-api.md for the contract.
 import React, { useEffect, useState } from 'react';
 import styles from '../styles/OverviewTab.module.css';
 
-function OverviewTab({ coreApi, projectId, project }) {
+function OverviewTab({ coreApi, selection }) {
   const { api } = coreApi;
+  const { ready, project } = selection;
+  // No project until the tabs have loaded.
+  const projectId = ready ? selection.projectId : null;
   // The answer is kept with the project it belongs to, so one project's plates
   // are never shown under another while the next request is running.
   const [result, setResult] = useState(null);
@@ -25,6 +28,9 @@ function OverviewTab({ coreApi, projectId, project }) {
       });
     return () => { current = false; };
   }, [api, projectId]);
+
+  // While loading, or when loading failed, ProjectTabs says so itself.
+  if (!ready) return null;
 
   let content;
   if (projectId == null) {

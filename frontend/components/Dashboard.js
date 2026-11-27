@@ -54,7 +54,11 @@ const contentPanelStyle = {
 // full width, as inside the Dashboard tab.
 const rootStyle = { width: '100%' };
 
-const pickerStyle = { marginBottom: '20px' };
+const noticeStyle = { marginBottom: '20px' };
+
+// Stands in for ProjectTabs' selection on a core without them: nothing
+// project-specific is shown.
+const NO_SELECTION = { ready: false, projectId: null, project: null, canCreate: false };
 
 const loadingStyle = { textAlign: 'center', padding: '20px' };
 
@@ -69,12 +73,10 @@ function Dashboard({ coreApi }) {
   const [access, setAccess] = useState(null);
   // Selected tab survives leaving the page and reloads, per user. A saved tab
   // that is gone or no longer visible falls back to the first one below.
-  // The chosen Science project, which the module's content is filtered by. The
-  // picker itself remembers it per user (rememberAs) and reports it through
-  // onChange, including once on first render and when it is no longer usable.
-  const [projectId, setProjectId] = useState(null);
-  const [project, setProject] = useState(null);
-  const ProjectPicker = coreApi.ui && coreApi.ui.ProjectPicker;
+  // Core's project tabs, the layer at the top of the page. They choose and
+  // remember the project per user (rememberAs) and hand it to their children
+  // as `selection` - see "Projects" in docs/MFF-Core_module-core-api.md.
+  const ProjectTabs = coreApi.ui && coreApi.ui.ProjectTabs;
   const [activeTab, setActiveTab] = usePageState(coreApi, 'crystaleye.dashboard.activeTab', null, v => v === null || typeof v === 'string');
 
   useEffect(() => {
@@ -94,22 +96,10 @@ function Dashboard({ coreApi }) {
   if (!currentTab) return <div style={loadingStyle}>You don't have access to any tab in this module.</div>;
   const ActiveComponent = currentTab.component;
 
-  return (
-    <div style={rootStyle}>
-      <div style={pickerStyle}>
-        {ProjectPicker ? (
-          <ProjectPicker
-            mode="single"
-            rememberAs="crystaleye.dashboard.project"
-            // Never an explicit null: core's picker restores the remembered
-            // project only while `value` is undefined.
-            value={projectId === null ? undefined : projectId}
-            onChange={(id, chosen) => { setProjectId(id); setProject(chosen || null); }}
-          />
-        ) : (
-          <div>Projects are not available on this version of core.</div>
-        )}
-      </div>
+  // `selection` goes to every tab: show only what belongs to
+  // selection.projectId, and create only when selection.canCreate.
+  const renderContent = selection => (
+    <>
       <div style={tabBarStyle}>
         {visibleTabs.map(tab => (
           <div
@@ -122,8 +112,23 @@ function Dashboard({ coreApi }) {
         ))}
       </div>
       <div style={contentPanelStyle}>
-        <ActiveComponent coreApi={coreApi} projectId={projectId} project={project} />
+        <ActiveComponent coreApi={coreApi} selection={selection} />
       </div>
+    </>
+  );
+
+  return (
+    <div style={rootStyle}>
+      {ProjectTabs ? (
+        <ProjectTabs rememberAs="crystaleye.dashboard" moduleId="crystaleye">
+          {renderContent}
+        </ProjectTabs>
+      ) : (
+        <>
+          <div style={noticeStyle}>Project tabs need core v0.1.227 or later.</div>
+          {renderContent(NO_SELECTION)}
+        </>
+      )}
     </div>
   );
 }

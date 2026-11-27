@@ -4,8 +4,10 @@
 //
 // `token` is the calling user's own Authorization header (req.headers.authorization):
 // Science applies that user's project rights (write is needed; an archived
-// project answers 409). Whatever creates a plate must first check, with
-// coreApi.projects.access, that the user can write and the project is not archived.
+// project answers 409). Whatever creates a plate must first check on the server
+// (the browser's project lock is only a screen aid): coreApi.projects.access says
+// can_write, access.project is neither is_template nor archived, and
+// coreApi.projects.hasWritableProject(req.user) is true.
 // Like coreApi.callModule, these never throw and return
 // { ok, status, data, error }.
 const ITEM_TYPE = 'plate';

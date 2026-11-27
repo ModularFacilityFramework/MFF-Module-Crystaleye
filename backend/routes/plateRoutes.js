@@ -1,6 +1,8 @@
 // Plates belong to a Science project. There are no plates yet: this route is
 // the placeholder list, already filtered by project membership, so real plates
-// only have to be queried by project_id behind the same check.
+// only have to be queried by project_id behind the same check. One exception for
+// then: in the Project template (project.is_template) a person sees only the
+// plates they made, unless they own it or are an administrator or developer.
 const express = require('express');
 
 module.exports = function buildRouter(coreApi) {
