@@ -10,9 +10,14 @@ module.exports = function buildRouter(coreApi) {
   router.get('/plates', coreApi.authenticateToken, async (req, res) => {
     const raw = String(req.query.projectId || '');
     if (!/^[1-9]\d{0,17}$/.test(raw)) return res.status(400).json({ error: 'projectId is required' });
-    if (!coreApi.projects) return res.status(503).json({ error: 'Projects are not available on this server' });
+    const unavailable = () => res.status(503).json({ error: 'Projects are not available on this server' });
+    if (!coreApi.projects) return unavailable();
 
     try {
+      // "requires" is only enforced at Install/Update, so this code can be
+      // loaded where Science is not providing projects.
+      if (!(await coreApi.projects.available())) return unavailable();
+
       // Core's membership check: never throws and fails closed.
       const access = await coreApi.projects.access(req.user, Number(raw));
       if (!access.can_read) return res.status(404).json({ error: 'Project not found' });
