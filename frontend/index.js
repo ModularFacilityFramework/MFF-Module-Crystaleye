@@ -37,6 +37,11 @@ export function register(coreApi) {
     key: manifest.id,
     label: manifest.label,
     path: `/${manifest.id}`,
-    component: () => <Dashboard coreApi={coreApi} />
+    component: () => <Dashboard coreApi={coreApi} />,
+    // Indents this left-menu entry directly below the MX module's one (core
+    // v0.1.239). Only the menu changes. Core shows an ordinary entry when MX has
+    // none for this user, and an older core ignores the option, so the module
+    // does not require mx.
+    underModule: 'mx'
   });
 }
