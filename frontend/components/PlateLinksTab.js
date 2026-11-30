@@ -11,9 +11,10 @@
 // ones a search, another folder or the row limit leaves out.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import usePageState from '../hooks/usePageState';
+import { formatDate } from '../utils/dates';
 import styles from '../styles/PlateLinksTab.module.css';
 import {
-  BARCODE, buildTree, describeSkipped, foldersMatching, formatDate, matches, plateRow
+  BARCODE, buildTree, describeSkipped, foldersMatching, matches, plateRow
 } from './plateLinksView';
 
 const CHUNK = 500; // the most plates one request may carry

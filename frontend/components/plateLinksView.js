@@ -1,4 +1,5 @@
 // What PlateLinksTab.js works out from the server's data, kept free of React.
+import { formatDate } from '../utils/dates';
 
 export const HOW_LINKED = { folder: 'Folder', plate: 'This plate', mx_request: 'MX request' };
 
@@ -16,12 +17,6 @@ export const BARCODE = /^[A-Za-z0-9_.-]{1,64}$/;
 export function projectLabel(projectsById, projectId) {
   const project = projectsById.get(projectId);
   return project ? project.number : `No access (project ${projectId})`;
-}
-
-export function formatDate(iso) {
-  const date = iso ? new Date(iso) : null;
-  if (!date || Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 // The folder tree: roots, and for each folder its children, the ids of itself
