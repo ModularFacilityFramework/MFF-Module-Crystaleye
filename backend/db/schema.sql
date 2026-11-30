@@ -141,6 +141,8 @@ CREATE TABLE IF NOT EXISTS crystaleye_crystal_marks (
 --   { "levels": [{ "level": 0, "description": "Clear", "colour": "#6495ed" }, ...],
 --     "threshold": 1.0,
 --     "mappings": [{ "group_id": 15, "name": "X", "level": 9, "scaled": true }, ...] }
+-- A level's description is at most 64 characters: it is copied into
+-- crystaleye_drop_scores.level_label, so whatever edits the setup limits it.
 -- group_id is RockMaker WellDropScoreGroup.ID. A model result with no mapping
 -- is ignored. level is the class's entry on the score list. For the heat map
 -- and a drop's best score, a result with scaled true counts as 9 x the model's
