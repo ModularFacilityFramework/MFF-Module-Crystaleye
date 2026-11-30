@@ -18,14 +18,16 @@ module.exports = function buildRouter(coreApi) {
     return row.listed_at;
   }
 
-  // GET /api/crystaleye/external/containers - formats a drop can be imaged in
-  // (RockMaker also lists containers that take none).
+  // GET /api/crystaleye/external/containers - formats a drop can be imaged in:
+  // those RockMaker has not disabled (it also lists containers that take no
+  // drop).
   router.get('/external/containers', ...fromMx, async (req, res) => {
     try {
       const rows = await coreApi.pool.query(
         `SELECT rockmaker_id, name, plate_rows, plate_columns, max_drops
            FROM crystaleye_containers
-          WHERE gone_at IS NULL AND (max_drops IS NULL OR max_drops > 0)
+          WHERE gone_at IS NULL AND (enabled IS NULL OR enabled <> 0)
+            AND (max_drops IS NULL OR max_drops > 0)
           ORDER BY name, rockmaker_id`
       );
       res.json({

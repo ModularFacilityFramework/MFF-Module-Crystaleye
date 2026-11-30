@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS crystaleye_containers (
   plate_rows SMALLINT UNSIGNED NULL,
   plate_columns SMALLINT UNSIGNED NULL,
   max_drops SMALLINT UNSIGNED NULL,          -- drops per well; 0 = takes none, not offered
+  enabled TINYINT(1) NULL,                   -- RockMaker Containers.Enable; 0 = not offered
   last_seen_at DATETIME NOT NULL,
   gone_at DATETIME NULL,
   UNIQUE KEY uq_rockmaker_id (rockmaker_id)
