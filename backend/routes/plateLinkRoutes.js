@@ -3,6 +3,7 @@
 // rules about which link may replace which are in services/plateLinks.js.
 const express = require('express');
 const links = require('../services/plateLinks');
+const buildFromMx = require('../services/fromMx');
 const { syncPlateItems } = require('../services/projectItems');
 
 const STAFF = ['developer', 'administrator', 'facility_manager', 'facility_staff'];
@@ -13,12 +14,7 @@ module.exports = function buildRouter(coreApi) {
   const router = express.Router();
   const staff = [coreApi.authenticateToken, coreApi.checkRole(STAFF)];
 
-  // Only the mx module's backend, through coreApi.callModule (it lists
-  // crystaleye in its "requires"). mx decides who may fulfil a request.
-  const fromMx = [coreApi.authenticateToken, (req, res, next) => {
-    if (req.delegatedFrom === 'mx') return next();
-    return res.status(403).json({ error: 'Only the MX module may call this' });
-  }];
+  const fromMx = buildFromMx(coreApi); // mx decides who may fulfil a request
 
   const route = (failure, handler) => async (req, res) => {
     try {
