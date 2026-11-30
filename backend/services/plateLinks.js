@@ -11,7 +11,9 @@
 // A folder link never overwrites a plate or mx_request link to another project,
 // and a request never takes a plate from another request.
 
-const BARCODE = /^[A-Za-z0-9_.-]{1,64}$/;
+// Not "." or "..": a barcode goes into URL paths, where those mean "this" and
+// "the parent" folder and would change which address is called.
+const BARCODE = /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,64}$/;
 const REQUEST_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
 const MAX_SOURCE_REF = 1024; // the column's width
 const DUPLICATE_KEY = 1062;

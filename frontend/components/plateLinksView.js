@@ -11,7 +11,7 @@ export const SKIP_REASONS = {
   invalid_barcode: 'barcode that cannot be linked'
 };
 
-export const BARCODE = /^[A-Za-z0-9_.-]{1,64}$/;
+export const BARCODE = /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,64}$/; // as the server's
 
 export function projectLabel(projectsById, projectId) {
   const project = projectsById.get(projectId);
