@@ -140,9 +140,11 @@ CREATE TABLE IF NOT EXISTS crystaleye_crystal_marks (
 -- 'default'. No row: both use the window's built-in default. document is JSON:
 --   { "levels": [{ "level": 0, "description": "Clear", "colour": "#6495ed" }, ...],
 --     "threshold": 1.0,
---     "mappings": [{ "group_id": 15, "name": "X", "level": 9 }, ...] }
+--     "mappings": [{ "group_id": 15, "name": "X", "level": 9, "scaled": true }, ...] }
 -- group_id is RockMaker WellDropScoreGroup.ID. A model result with no mapping
--- is ignored.
+-- is ignored. level is the class's entry on the score list. For the heat map
+-- and a drop's best score, a result with scaled true counts as 9 x the model's
+-- AutoScoreValue (kept within 0-9); with scaled false it counts as level.
 CREATE TABLE IF NOT EXISTS crystaleye_setup (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
