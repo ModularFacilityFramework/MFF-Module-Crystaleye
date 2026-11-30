@@ -1,5 +1,4 @@
 // What PlateLinksTab.js works out from the server's data, kept free of React.
-import { formatDate } from '../utils/dates';
 
 export const HOW_LINKED = { folder: 'Folder', plate: 'This plate', mx_request: 'MX request' };
 
@@ -79,7 +78,8 @@ export function foldersMatching(tree, search) {
   return shown;
 }
 
-export function plateRow(plate, projectsById) {
+// formatDate is core's (coreApi.dates), the only way a date is put on screen.
+export function plateRow(plate, projectsById, formatDate) {
   const link = plate.link;
   return {
     plate,

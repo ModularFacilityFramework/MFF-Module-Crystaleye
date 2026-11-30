@@ -11,7 +11,6 @@
 // ones a search, another folder or the row limit leaves out.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import usePageState from '../hooks/usePageState';
-import { formatDate } from '../utils/dates';
 import styles from '../styles/PlateLinksTab.module.css';
 import {
   BARCODE, buildTree, describeSkipped, foldersMatching, matches, plateRow
@@ -46,6 +45,9 @@ const isList = test => value => Array.isArray(value) && value.every(test);
 
 // An older core has no sortable tables: rows then stay as they come.
 const unsortedRows = rows => ({ rows });
+// An older core has no date formatter: dates are then left blank rather than
+// shown some other way, and the screen says why.
+const noDate = () => '';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -101,6 +103,7 @@ function Folder({ id, depth, tree, shown, openFolders, chosen, onToggle, onChoos
 function PlateLinksTab({ coreApi }) {
   const { api } = coreApi;
   const useRows = coreApi.useSortedRows || unsortedRows;
+  const formatDate = coreApi.dates ? coreApi.dates.formatDate : noDate; // dd/MM/yyyy
   const SortHeader = coreApi.ui && coreApi.ui.SortHeader;
 
   const [savedFolder, setSavedFolder] = usePageState(coreApi, 'crystaleye.setup.folder', null, isId);
@@ -137,8 +140,8 @@ function PlateLinksTab({ coreApi }) {
     [data, projectsById]
   );
   const allRows = useMemo(
-    () => (data ? data.plates.map(plate => plateRow(plate, projectsById)) : []),
-    [data, projectsById]
+    () => (data ? data.plates.map(plate => plateRow(plate, projectsById, formatDate)) : []),
+    [data, projectsById, formatDate]
   );
 
   const folder = tree.byId.has(savedFolder) ? tree.byId.get(savedFolder) : null;
@@ -250,13 +253,16 @@ function PlateLinksTab({ coreApi }) {
     <div>
       <h3 className={styles.title}>Plate links</h3>
       {data.listedAt ? (
-        <p className={styles.note}>Plate list from RockMaker as of {formatDate(data.listedAt)}.</p>
+        <p className={styles.note}>
+          Plate list from RockMaker{coreApi.dates ? ` as of ${formatDate(data.listedAt)}` : ''}.
+        </p>
       ) : (
         <p className={styles.warning}>
           RockMaker&apos;s plate and folder list has not been copied to MFF yet. Only plates that already
           have a project are shown, and there are no folders to link.
         </p>
       )}
+      {!coreApi.dates && <p className={styles.note}>Dates need core v0.1.247 or later.</p>}
       {loadError && <p className={styles.error}>The list could not be reloaded: {loadError}</p>}
 
       <div className={styles.columns}>
