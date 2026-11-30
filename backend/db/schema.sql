@@ -73,6 +73,37 @@ CREATE TABLE IF NOT EXISTS crystaleye_screens (
   UNIQUE KEY uq_rockmaker_id (rockmaker_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- A copy of RockMaker's plates and project folders for the web setup screen's
+-- "Plate links" page, which cannot read RockMaker itself. Same writer and rules
+-- as the two lists above (a CrystalEye desktop tool through Nucleo; upsert on
+-- barcode / node_id; gone_at instead of delete; empty until then). Plates
+-- without a barcode are left out: they cannot be linked.
+CREATE TABLE IF NOT EXISTS crystaleye_plates (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  barcode VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  rockmaker_plate_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  folder_node_id BIGINT UNSIGNED NULL,       -- crystaleye_folders.node_id of the folder the plate is directly in
+  owner_name VARCHAR(255) NULL,              -- RockMaker user
+  format VARCHAR(255) NULL,                  -- container type name
+  created_at DATETIME NULL,                  -- RockMaker's creation date
+  last_seen_at DATETIME NOT NULL,
+  gone_at DATETIME NULL,
+  UNIQUE KEY uq_barcode (barcode),
+  KEY idx_folder (folder_node_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS crystaleye_folders (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  node_id BIGINT UNSIGNED NOT NULL,          -- RockMaker TreeNode.ID
+  parent_node_id BIGINT UNSIGNED NULL,       -- NULL, or a node not listed here, = a top folder
+  name VARCHAR(255) NOT NULL,
+  path VARCHAR(1024) NOT NULL,               -- readable path, e.g. "Projects/Lab/Kinase"
+  last_seen_at DATETIME NOT NULL,
+  gone_at DATETIME NULL,
+  UNIQUE KEY uq_node (node_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Scores given by people, crystal marks and the one shared scoring setup. The
 -- CrystalEye desktop window writes them through Nucleo (nothing in this module
 -- reads or writes them yet; its web screens will use the same tables, so a

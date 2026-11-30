@@ -1,0 +1,192 @@
+/* Colours, sizes and radius from docs/MFF-Core_module-ui-guide.md. */
+.title {
+  margin-top: 0;
+}
+
+.loading,
+.empty {
+  color: #666;
+  font-style: italic;
+  font-size: 13px;
+}
+
+.error {
+  color: #dc3545;
+}
+
+.note {
+  color: #666;
+  font-size: 12px;
+}
+
+.warning {
+  font-size: 12px;
+  color: #856404;
+  background-color: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+
+/* Folders beside plates; the plates move below on a narrow screen. */
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.folderPane {
+  flex: 1 1 220px;
+  max-width: 340px;
+  min-width: 0;
+}
+
+.platePane {
+  flex: 4 1 480px;
+  min-width: 0;
+}
+
+.projectPane {
+  margin-top: 8px;
+}
+
+.search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 8px;
+  margin-bottom: 8px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.scroll,
+.projectScroll {
+  overflow: auto;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+}
+
+.scroll {
+  height: 420px;
+}
+
+.projectScroll {
+  max-height: 220px;
+}
+
+.tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.folder,
+.folderChosen {
+  display: flex;
+  align-items: flex-start;
+}
+
+.folderChosen {
+  background-color: #e7f1ff;
+}
+
+.toggle {
+  flex: 0 0 22px;
+  width: 22px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.folderName,
+.allPlates,
+.allPlatesChosen {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  width: 100%;
+  padding: 4px 6px;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.folderInfo {
+  color: #666;
+  font-size: 11px;
+}
+
+.allPlatesChosen {
+  background-color: #e7f1ff;
+  font-weight: 600;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: #f8f9fa;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th,
+.table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.chosenRow {
+  background-color: #e7f1ff;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.buttons button {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 4px;
+  background-color: #007bff;
+  color: #ffffff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.buttons button.danger {
+  background-color: #dc3545;
+}
+
+.buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.outcome,
+.outcomeFailed {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid #28a745;
+  font-size: 12px;
+}
+
+.outcomeFailed {
+  border-color: #dc3545;
+}

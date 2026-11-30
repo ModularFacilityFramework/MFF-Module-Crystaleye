@@ -15,11 +15,12 @@
 import React, { useEffect, useState } from 'react';
 import OverviewTab from './OverviewTab';
 import PageAccessTab from './PageAccessTab';
+import PlateLinksTab from './PlateLinksTab';
 import usePageState from '../hooks/usePageState';
 
-// 'page-access' is deliberately not in here - it's staff-only by the same
-// canManageUsers check that gates editing it in PageAccessTab.js, not
-// something the access list itself can grant/revoke.
+// 'setup' and 'page-access' are deliberately not in here - they are staff-only,
+// by the same canManageUsers check that gates editing the access list in
+// PageAccessTab.js, not something the access list itself can grant/revoke.
 const TABS = [
   { key: 'overview', label: 'Overview', component: OverviewTab }
 ];
@@ -91,7 +92,11 @@ function Dashboard({ coreApi }) {
   const visibleTabs = TABS.filter(
     tab => canManageUsers || (access[tab.key] || []).some(role => userRoles.includes(role))
   );
-  if (canManageUsers) visibleTabs.push({ key: 'page-access', label: 'Page Access', component: PageAccessTab });
+  // Setup is for staff too: the same roles its server routes accept.
+  if (canManageUsers) {
+    visibleTabs.push({ key: 'setup', label: 'Setup', component: PlateLinksTab });
+    visibleTabs.push({ key: 'page-access', label: 'Page Access', component: PageAccessTab });
+  }
 
   const currentTab = visibleTabs.find(t => t.key === activeTab) || visibleTabs[0];
   if (!currentTab) return <div style={loadingStyle}>You don't have access to any tab in this module.</div>;
