@@ -23,6 +23,30 @@ CREATE TABLE IF NOT EXISTS crystaleye_things (
   -- pattern shows the FK syntax to copy).
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Which MFF project each crystallisation plate belongs to: one row per plate,
+-- so one project at a time. The plates themselves live in RockMaker /
+-- RockImager; this table is the only record of the link. Written by this module
+-- (backend/services/plateLinks.js, which holds the rules) and by the CrystalEye
+-- desktop tools through Nucleo, so a column change is a change to their
+-- contract. Rows are never deleted: unlinking sets removed_at, linking again
+-- reuses the row. All times are UTC.
+CREATE TABLE IF NOT EXISTS crystaleye_plate_links (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  barcode VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL, -- RockMaker plate barcode
+  rockmaker_plate_id BIGINT UNSIGNED NULL,   -- RockMaker Plate.ID, when known
+  project_id BIGINT UNSIGNED NOT NULL,       -- core/Science project id, not its P-0001 number
+  source ENUM('folder','plate','mx_request') NOT NULL,
+  source_ref VARCHAR(1024) NULL,             -- folder: "<RockMaker TreeNode.ID>:<readable path>"; mx_request: mx's request id; else NULL
+  linked_by BIGINT NULL,                     -- MFF user id; NULL when a desktop tool wrote the row
+  linked_by_name VARCHAR(255) NOT NULL,      -- MFF username
+  linked_at DATETIME NOT NULL,
+  removed_at DATETIME NULL,                  -- set = not linked
+  removed_by_name VARCHAR(255) NULL,
+  UNIQUE KEY uq_barcode (barcode),
+  KEY idx_project (project_id),
+  KEY idx_source_ref (source, source_ref(191))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Backs PageAccessTab.js / pageAccessRoutes.js: which roles can see which of
 -- this module's own tabs. A row's presence means that role has access to
 -- that page_key - no row for a page means nobody but staff (who bypass this

@@ -7,6 +7,7 @@ const createPool = require('./config/database');
 const buildExampleRouter = require('./routes/exampleRoutes');
 const buildPageAccessRouter = require('./routes/pageAccessRoutes');
 const buildPlateRouter = require('./routes/plateRoutes');
+const buildPlateLinkRouter = require('./routes/plateLinkRoutes');
 
 module.exports = function register(coreApi) {
   // This module's own pool replaces core's coreApi.pool for its routes.
@@ -15,6 +16,7 @@ module.exports = function register(coreApi) {
   router.use(buildExampleRouter(moduleApi));
   router.use(buildPageAccessRouter(moduleApi));
   router.use(buildPlateRouter(moduleApi));
+  router.use(buildPlateLinkRouter(moduleApi));
   return {
     router,
     moduleId: manifest.id,

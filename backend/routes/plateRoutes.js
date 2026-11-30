@@ -1,9 +1,10 @@
-// Plates belong to a Science project. There are no plates yet: this route is
-// the placeholder list, already filtered by project membership, so real plates
-// only have to be queried by project_id behind the same check. One exception for
-// then: in the Project template (project.is_template) a person sees only the
-// plates they made, unless they own it or are an administrator or developer.
+// The plates of a Science project: those the link table puts in it, shown to
+// people who may read the project. One exception: in the Project template
+// (project.is_template) a person sees only the plates they linked, unless they
+// own it or are an administrator or developer. This module never links plates
+// to the template, but the desktop tools write the table too.
 const express = require('express');
+const { listLinks } = require('../services/plateLinks');
 
 module.exports = function buildRouter(coreApi) {
   const router = express.Router();
@@ -23,11 +24,16 @@ module.exports = function buildRouter(coreApi) {
       // Core's membership check: never throws and fails closed.
       const access = await coreApi.projects.access(req.user, Number(raw));
       if (!access.can_read) return res.status(404).json({ error: 'Project not found' });
+      const filters = { projectId: Number(raw) };
+      if (access.project && access.project.is_template && !access.can_manage) {
+        filters.linkedByName = req.user.username;
+      }
+      const links = await listLinks(coreApi.pool, filters);
       res.json({
         projectId: Number(raw),
         project: access.project,
         canWrite: access.can_write,
-        plates: []
+        plates: links.map(link => ({ id: link.barcode, title: `Plate ${link.barcode}`, ...link }))
       });
     } catch (err) {
       res.status(500).json({ error: 'Failed to fetch plates', message: err.message });

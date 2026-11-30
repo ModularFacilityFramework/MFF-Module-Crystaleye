@@ -1,7 +1,8 @@
 // The "Overview" tab inside Dashboard.js: the plates of the project whose tab
-// is chosen at the top of the module (core's ProjectTabs). There are no plates
-// yet, so the list is a placeholder. Only ever touches core through the coreApi
-// prop passed down from frontend/index.js's register() call. See
+// is chosen at the top of the module (core's ProjectTabs). These are the plates
+// linked to that project; the plate views are not built yet. Only ever touches
+// core through the coreApi prop passed down from frontend/index.js's register()
+// call. See
 // docs/MFF-Core_module-core-api.md for the contract.
 import React, { useEffect, useState } from 'react';
 import styles from '../styles/OverviewTab.module.css';
