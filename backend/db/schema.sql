@@ -47,37 +47,12 @@ CREATE TABLE IF NOT EXISTS crystaleye_plate_links (
   KEY idx_source_ref (source, source_ref(191))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Copies of two RockMaker lists, offered by the mx module's "Register plate for
--- imaging" form. This module only reads them: a CrystalEye desktop tool is to
--- write them through Nucleo (upsert on rockmaker_id; a row no longer in
--- RockMaker gets gone_at, never deleted). Empty until then. Times are UTC.
-CREATE TABLE IF NOT EXISTS crystaleye_containers (
-  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  rockmaker_id BIGINT UNSIGNED NOT NULL,     -- RockMaker Containers.ID
-  name VARCHAR(255) NOT NULL,                -- e.g. "3 Drop MRC"
-  plate_rows SMALLINT UNSIGNED NULL,
-  plate_columns SMALLINT UNSIGNED NULL,
-  max_drops SMALLINT UNSIGNED NULL,          -- drops per well; 0 = takes none, not offered
-  enabled TINYINT(1) NULL,                   -- RockMaker Containers.Enable; 0 = not offered
-  last_seen_at DATETIME NOT NULL,
-  gone_at DATETIME NULL,
-  UNIQUE KEY uq_rockmaker_id (rockmaker_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS crystaleye_screens (
-  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  rockmaker_id BIGINT UNSIGNED NOT NULL,     -- RockMaker's id of the screen
-  name VARCHAR(255) NOT NULL,
-  last_seen_at DATETIME NOT NULL,
-  gone_at DATETIME NULL,
-  UNIQUE KEY uq_rockmaker_id (rockmaker_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 -- A copy of RockMaker's plates and project folders for the web setup screen's
--- "Plate links" page, which cannot read RockMaker itself. Same writer and rules
--- as the two lists above (a CrystalEye desktop tool through Nucleo; upsert on
--- barcode / node_id; gone_at instead of delete; empty until then). Plates
--- without a barcode are left out: they cannot be linked.
+-- "Plate links" page, which cannot read RockMaker itself. This module only
+-- reads them: a CrystalEye desktop tool is to write them through Nucleo (upsert
+-- on barcode / node_id; a row no longer in RockMaker gets gone_at, never
+-- deleted). Empty until then. Times are UTC. Plates without a barcode are left
+-- out: they cannot be linked.
 CREATE TABLE IF NOT EXISTS crystaleye_plates (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   barcode VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
