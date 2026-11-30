@@ -47,12 +47,9 @@ CREATE TABLE IF NOT EXISTS crystaleye_plate_links (
   KEY idx_source_ref (source, source_ref(191))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- A copy of RockMaker's plates and project folders for the web setup screen's
--- "Plate links" page, which cannot read RockMaker itself. This module only
--- reads them: a CrystalEye desktop tool is to write them through Nucleo (upsert
--- on barcode / node_id; a row no longer in RockMaker gets gone_at, never
--- deleted). Empty until then. Times are UTC. Plates without a barcode are left
--- out: they cannot be linked.
+-- NOT USED: the setup screen reads RockMaker's plates and project folders live
+-- (quick request "links.plates"), so nothing reads or fills these two tables.
+-- They stay because the grants given to Nucleo's account name them.
 CREATE TABLE IF NOT EXISTS crystaleye_plates (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   barcode VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,

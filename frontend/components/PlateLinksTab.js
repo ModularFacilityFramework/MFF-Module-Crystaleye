@@ -252,14 +252,14 @@ function PlateLinksTab({ coreApi }) {
   return (
     <div>
       <h3 className={styles.title}>Plate links</h3>
-      {data.listedAt ? (
-        <p className={styles.note}>
-          Plate list from RockMaker{coreApi.dates ? ` as of ${formatDate(data.listedAt)}` : ''}.
+      {data.listError ? (
+        <p className={styles.warning}>
+          {data.listError.error}. Only plates that already have a project are shown, and there are no folders to link.
         </p>
       ) : (
-        <p className={styles.warning}>
-          RockMaker&apos;s plate and folder list has not been copied to MFF yet. Only plates that already
-          have a project are shown, and there are no folders to link.
+        <p className={styles.note}>
+          Plate list read live from RockMaker{coreApi.dates && data.listedAt ? ` on ${formatDate(data.listedAt)}` : ''}.
+          {data.seesAllPlates ? '' : ' It lists your own plates only; other plates that have a project are shown too.'}
         </p>
       )}
       {!coreApi.dates && <p className={styles.note}>Dates need core v0.1.247 or later.</p>}

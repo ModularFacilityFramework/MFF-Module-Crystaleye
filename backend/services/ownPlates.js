@@ -4,13 +4,11 @@
 // only a plate in the caller's own list is ever read.
 //
 // The tools decide whose plates to give from the account the request runs as,
-// so "user.current" is asked first and nothing is read when it names anyone but
-// the calling user (a shared lookup account would otherwise show one account's
-// plates to everyone).
+// so that account is checked first (services/nucleoRead.js, sameUser).
 //
 // "plates.list" takes seconds for a user with many plates, so its answer is kept
 // in memory, per user, for a few minutes. Nothing is stored in the database.
-const { ReadFailed, unexpected, quick } = require('./nucleoRead');
+const { unexpected, quick, sameUser } = require('./nucleoRead');
 
 const KEEP_MS = 5 * 60 * 1000;
 const RECHECK_MS = 30 * 1000; // a plate not in a list older than this: read again
@@ -20,11 +18,7 @@ module.exports = function buildOwnPlates(coreApi, now = Date.now) {
   const kept = new Map(); // username -> { at, answer: Promise }
 
   async function readList(user) {
-    const who = await quick(coreApi, 'user.current', {}, user);
-    if (who.user !== user.username) {
-      throw new ReadFailed('wrong_account',
-        'RockMaker would be read under another account than yours, so no plate details are shown');
-    }
+    await sameUser(coreApi, user);
     const result = await quick(coreApi, 'plates.list', {}, user);
     if (!Array.isArray(result.plates)) throw unexpected();
     const byBarcode = new Map(); // lower-case barcode -> plates (RockMaker ignores case)

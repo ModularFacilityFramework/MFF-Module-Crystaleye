@@ -6,6 +6,7 @@ const links = require('../services/plateLinks');
 const { setupData, folderContents } = require('../services/plateSetup');
 const buildFromMx = require('../services/fromMx');
 const { syncPlateItems } = require('../services/projectItems');
+const { ReadFailed } = require('../services/nucleoRead');
 
 const STAFF = ['developer', 'administrator', 'facility_manager', 'facility_staff'];
 const MAX_SETUP_PLATES = 500;
@@ -24,6 +25,10 @@ module.exports = function buildRouter(coreApi) {
     try {
       await handler(req, res);
     } catch (err) {
+      if (err instanceof ReadFailed) {
+        console.warn(`crystaleye: ${failure} (${err.reason}): ${err.message}`);
+        return res.status(err.status).json({ error: err.message, reason: err.reason });
+      }
       res.status(500).json({ error: failure, message: err.message });
     }
   };
@@ -136,8 +141,8 @@ module.exports = function buildRouter(coreApi) {
   }));
 
   // POST /api/crystaleye/plate-links/folder { projectId, folderId }
-  // Links every plate the copied list has in the folder and below it. Plates
-  // linked one by one or by an mx request keep their project.
+  // Links every plate RockMaker lists for the caller, read now, in the folder
+  // and below it. Plates linked one by one or by an mx request keep their project.
   router.post('/plate-links/folder', ...staff, route('Failed to link the folder', async (req, res) => {
     const body = req.body || {};
     const projectId = links.toId(body.projectId);
@@ -147,7 +152,7 @@ module.exports = function buildRouter(coreApi) {
     const refused = await refusal(req.user, projectId);
     if (refused) return res.status(refused.status).json({ error: refused.error });
 
-    const folder = await folderContents(coreApi.pool, folderId);
+    const folder = await folderContents(coreApi, req.user, folderId);
     if (!folder) return res.status(404).json({ error: 'Folder not found, reload the list' });
     if (folder.plates.length === 0) return res.status(400).json({ error: 'There are no plates in this folder' });
     if (folder.plates.length > MAX_FOLDER_PLATES) {
