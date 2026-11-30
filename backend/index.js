@@ -9,6 +9,7 @@ const buildPageAccessRouter = require('./routes/pageAccessRoutes');
 const buildPlateRouter = require('./routes/plateRoutes');
 const buildPlateLinkRouter = require('./routes/plateLinkRoutes');
 const buildRockmakerListRouter = require('./routes/rockmakerListRoutes');
+const buildSetupRouter = require('./routes/setupRoutes');
 
 module.exports = function register(coreApi) {
   // This module's own pool replaces core's coreApi.pool for its routes.
@@ -19,6 +20,7 @@ module.exports = function register(coreApi) {
   router.use(buildPlateRouter(moduleApi));
   router.use(buildPlateLinkRouter(moduleApi));
   router.use(buildRockmakerListRouter(moduleApi));
+  router.use(buildSetupRouter(moduleApi));
   return {
     router,
     moduleId: manifest.id,

@@ -1,0 +1,375 @@
+/* Colours, sizes and radius from docs/MFF-Core_module-ui-guide.md. */
+
+/* Two areas: the left panel and the main screen; on a narrow screen the main
+   screen moves below. */
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+  font-size: 13px;
+}
+
+.left {
+  flex: 1 1 220px;
+  max-width: 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.main {
+  flex: 4 1 560px;
+  min-width: 0;
+}
+
+.mainHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.mainHead h3 {
+  margin: 0 0 10px;
+}
+
+.loading,
+.empty {
+  color: #666;
+  font-style: italic;
+}
+
+.error {
+  color: #dc3545;
+}
+
+.note {
+  color: #666;
+  font-size: 12px;
+}
+
+.warning {
+  font-size: 12px;
+  color: #856404;
+  background-color: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+
+.label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.select,
+.search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.search {
+  max-width: 340px;
+  margin-bottom: 8px;
+}
+
+.orders {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.order,
+.orderChosen,
+.reload,
+.stepper button {
+  padding: 4px 10px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  background-color: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.orderChosen {
+  border-color: #007bff;
+  background-color: #007bff;
+  color: #ffffff;
+}
+
+.stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.group {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+}
+
+.group legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+.tick,
+.tickOff {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.tickOff {
+  color: #999;
+  cursor: default;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 230px;
+  overflow: auto;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+}
+
+.inspection,
+.inspectionChosen {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 4px 8px;
+  border: none;
+  border-left: 3px solid transparent;
+  background: none;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.inspectionChosen {
+  border-left-color: #007bff;
+  background-color: #e7f1ff;
+  font-weight: 600;
+}
+
+.inspectionInfo {
+  color: #666;
+  font-size: 11px;
+  font-weight: normal;
+}
+
+.type {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  background-color: #f8f9fa;
+}
+
+.facts,
+.scores {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 12px;
+  margin: 0;
+}
+
+.facts {
+  font-size: 12px;
+}
+
+.facts dt,
+.scores dt {
+  color: #666;
+}
+
+.facts dd,
+.scores dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The map keeps its drops big enough to click, and scrolls when there is not
+   room. */
+.mapScroll {
+  overflow: auto;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  min-width: 620px;
+  max-width: 1240px;
+  height: auto;
+}
+
+.axis {
+  fill: #666;
+  font-size: 26px;
+  text-anchor: middle;
+}
+
+.well {
+  fill: #f8f9fa;
+  stroke: #adb5bd;
+  stroke-width: 2;
+}
+
+.reservoir {
+  fill: #e9ecef;
+  stroke: #ced4da;
+  stroke-width: 2;
+}
+
+.noDrop {
+  fill: none;
+  stroke: #ced4da;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.drop,
+.dropChosen {
+  stroke: #6c757d;
+  stroke-width: 2;
+  cursor: pointer;
+}
+
+.dropChosen {
+  stroke: #007bff;
+  stroke-width: 7;
+}
+
+.drop:hover,
+.drop:focus {
+  stroke: #212529;
+  stroke-width: 4;
+  outline: none;
+}
+
+.pointed {
+  min-height: 2.6em;
+  margin: 6px 0;
+  font-size: 12px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.legendBar {
+  display: inline-block;
+  width: 200px;
+  height: 12px;
+  border: 1px solid #dee2e6;
+}
+
+.steppers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  padding: 16px;
+  border: 1px dashed #adb5bd;
+  border-radius: 4px;
+  color: #666;
+  text-align: center;
+}
+
+.subTitle {
+  margin: 14px 0 8px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: 1px solid #6c757d;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.value {
+  white-space: nowrap;
+}
+
+.noScore {
+  color: #999;
+}
+
+.tableScroll {
+  max-height: 460px;
+  overflow: auto;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: #f8f9fa;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th,
+.table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.chosenRow {
+  background-color: #e7f1ff;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #007bff;
+  font-size: inherit;
+  cursor: pointer;
+}

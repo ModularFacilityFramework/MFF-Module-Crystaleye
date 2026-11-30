@@ -9,19 +9,7 @@
 const express = require('express');
 const buildFromMx = require('../services/fromMx');
 const { BARCODE } = require('../services/plateLinks');
-
-const APP = 'crystaleye';
-const NO_NUCLEO = ['not_configured', 'unreachable']; // 503; any other failure 502
-
-class ReadFailed extends Error {
-  constructor(status, reason, message) {
-    super(message);
-    this.status = status;
-    this.reason = reason;
-  }
-}
-
-const unexpected = () => new ReadFailed(502, 'unexpected_answer', 'RockMaker\'s answer was not understood');
+const { unexpected, quick, handling } = require('../services/nucleoRead');
 
 // A container type, or null for none.
 const toFormat = format => (format
@@ -34,31 +22,8 @@ module.exports = function buildRouter(coreApi) {
   const router = express.Router();
   const fromMx = buildFromMx(coreApi);
 
-  // Runs one quick request for the user -> the object it printed.
-  async function read(request, args, user) {
-    if (typeof coreApi.nucleo?.quick !== 'function') {
-      throw new ReadFailed(503, 'not_available', 'Reading RockMaker needs core 0.1.246 or later');
-    }
-    const answer = await coreApi.nucleo.quick({ app: APP, request, args, requestedBy: user });
-    if (!answer.ok) {
-      throw new ReadFailed(NO_NUCLEO.includes(answer.reason) ? 503 : 502, answer.reason,
-        `RockMaker could not be read: ${answer.error}`);
-    }
-    return answer.result || {};
-  }
-
-  const route = (failure, handler) => [...fromMx, async (req, res) => {
-    try {
-      await handler(req, res);
-    } catch (err) {
-      if (err instanceof ReadFailed) {
-        console.warn(`crystaleye: ${failure} (${err.reason}): ${err.message}`);
-        return res.status(err.status).json({ error: err.message, reason: err.reason });
-      }
-      console.error(`crystaleye: ${failure}:`, err);
-      res.status(500).json({ error: failure });
-    }
-  }];
+  const read = (request, args, user) => quick(coreApi, request, args, user);
+  const route = (failure, handler) => [...fromMx, handling(failure, handler)];
 
   // GET /api/crystaleye/external/containers - formats a drop can be imaged in:
   // those RockMaker has not disabled (it also lists containers that take no

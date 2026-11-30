@@ -1,0 +1,110 @@
+/* The setup's page choice and its "Scoring" page. Colours and radius from
+   docs/MFF-Core_module-ui-guide.md. */
+.pages {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.page,
+.pageChosen {
+  padding: 6px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pageChosen {
+  border-bottom-color: #007bff;
+  font-weight: 600;
+}
+
+.title {
+  margin-top: 0;
+}
+
+.description {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 220px;
+  padding: 3px 6px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.colour {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hex {
+  width: 6em;
+  padding: 3px 6px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.threshold {
+  width: 4em;
+  padding: 3px 6px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.wide {
+  overflow-x: auto;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.buttons button {
+  padding: 6px 14px;
+  border: 1px solid #6c757d;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #212529;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.buttons button.primary {
+  border-color: #007bff;
+  background-color: #007bff;
+  color: #ffffff;
+}
+
+.buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.saved {
+  color: #28a745;
+}

@@ -80,10 +80,11 @@ CREATE TABLE IF NOT EXISTS crystaleye_folders (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Scores given by people, crystal marks and the one shared scoring setup. The
--- CrystalEye desktop window writes them through Nucleo (nothing in this module
--- reads or writes them yet; its web screens will use the same tables, so a
--- column change is a change to the window's contract). Rows are never deleted.
--- Times are UTC. uid is made by whoever writes the row.
+-- CrystalEye desktop window writes the scores and marks through Nucleo; this
+-- module reads the scores for its plate map, writes none, and does not use the
+-- marks yet. Both screens use the same tables, so a column change is a change to
+-- the window's contract. Rows are never deleted. Times are UTC. uid is made by
+-- whoever writes the row.
 
 -- One row per score given, only ever added. A drop's manual result in an
 -- imaging batch is its newest row by (scored_at, id), whoever gave it.
@@ -142,8 +143,8 @@ CREATE TABLE IF NOT EXISTS crystaleye_crystal_marks (
   CONSTRAINT chk_crystaleye_mark_position CHECK (x BETWEEN 0 AND 1 AND y BETWEEN 0 AND 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- The setup shared by the desktop window and this module: one row, name
--- 'default'. No row: both use the window's built-in default. document is JSON:
+-- The setup shared by the desktop window and this module (which edits it:
+-- services/scoreSetup.js): one row, name 'default'. No row: both use the window's built-in default. document is JSON:
 --   { "levels": [{ "level": 0, "description": "Clear", "colour": "#6495ed" }, ...],
 --     "threshold": 1.0,
 --     "mappings": [{ "group_id": 15, "name": "X", "level": 9, "scaled": true }, ...] }

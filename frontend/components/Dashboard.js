@@ -9,20 +9,20 @@
 // (Preferences/File Upload) exactly, so this stays visually native.
 //
 // Add a new tab here for every real page/section this module grows -
-// OverviewTab is this template's one example tab, PageAccessTab is a
-// genuinely reusable pattern (gate this module's own tabs by role), not
-// template filler - keep it as new tabs get added.
+// PlateViewer is the module's main screen; PageAccessTab gates this module's
+// own tabs by role - keep it as new tabs get added.
 import React, { useEffect, useState } from 'react';
-import OverviewTab from './OverviewTab';
+import PlateViewer from './PlateViewer';
 import PageAccessTab from './PageAccessTab';
-import PlateLinksTab from './PlateLinksTab';
+import SetupTab from './SetupTab';
 import usePageState from '../hooks/usePageState';
 
 // 'setup' and 'page-access' are deliberately not in here - they are staff-only,
 // by the same canManageUsers check that gates editing the access list in
 // PageAccessTab.js, not something the access list itself can grant/revoke.
 const TABS = [
-  { key: 'overview', label: 'Overview', component: OverviewTab }
+  // The key stays 'overview': saved page access is stored under it.
+  { key: 'overview', label: 'Plates', component: PlateViewer }
 ];
 
 const tabBarStyle = {
@@ -94,7 +94,7 @@ function Dashboard({ coreApi }) {
   );
   // Setup is for staff too: the same roles its server routes accept.
   if (canManageUsers) {
-    visibleTabs.push({ key: 'setup', label: 'Setup', component: PlateLinksTab });
+    visibleTabs.push({ key: 'setup', label: 'Setup', component: SetupTab });
     visibleTabs.push({ key: 'page-access', label: 'Page Access', component: PageAccessTab });
   }
 
