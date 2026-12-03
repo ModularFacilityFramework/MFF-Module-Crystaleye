@@ -7,8 +7,10 @@ const APP = 'crystaleye';
 const NO_NUCLEO = ['not_available', 'not_configured', 'unreachable']; // 503; any other failure 502
 
 class ReadFailed extends Error {
-  constructor(reason, message) {
+  // detail: the tools' own error text, when there is one.
+  constructor(reason, message, detail) {
     super(message);
+    this.detail = detail;
     this.status = NO_NUCLEO.includes(reason) ? 503 : 502;
     this.reason = reason;
   }
@@ -22,7 +24,7 @@ async function quick(coreApi, request, args, user) {
     throw new ReadFailed('not_available', 'Reading RockMaker needs core 0.1.246 or later');
   }
   const answer = await coreApi.nucleo.quick({ app: APP, request, args, requestedBy: user });
-  if (!answer.ok) throw new ReadFailed(answer.reason, `RockMaker could not be read: ${answer.error}`);
+  if (!answer.ok) throw new ReadFailed(answer.reason, `RockMaker could not be read: ${answer.error}`, answer.error);
   return answer.result || {};
 }
 

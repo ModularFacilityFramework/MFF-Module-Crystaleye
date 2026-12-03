@@ -284,7 +284,7 @@ function ScoringSetup({ coreApi }) {
 
       {found.length > 0 && <ul className={styles.error}>{found.map(line => <li key={line}>{line}</li>)}</ul>}
       <div className={own.buttons}>
-        <button type="button" className={own.primary} onClick={save} disabled={saving || !draft || stale || found.length > 0}>
+        <button type="button" className={own.primary} onClick={save} disabled={saving || !draft || stale || found.length > 0 || data.mayChange === false}>
           {saving ? 'Saving...' : 'Save'}
         </button>
         <button type="button" onClick={() => { resetDraft(); setOutcome(null); }} disabled={saving || !draft}>
@@ -294,6 +294,7 @@ function ScoringSetup({ coreApi }) {
           Use the built-in values
         </button>
         {draft && <span className={styles.note}>Unsaved changes</span>}
+        {data.mayChange === false && <span className={styles.note}>You may not change the scoring setup.</span>}
         {outcome && (
           <span role="status" className={outcome.failed ? styles.error : own.saved}>{outcome.text}</span>
         )}

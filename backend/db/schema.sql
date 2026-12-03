@@ -34,35 +34,6 @@ CREATE TABLE IF NOT EXISTS crystaleye_plate_links (
   KEY idx_source_ref (source, source_ref(191))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- NOT USED: the setup screen reads RockMaker's plates and project folders live
--- (quick request "links.plates"), so nothing reads or fills these two tables.
--- They stay because the grants given to Nucleo's account name them.
-CREATE TABLE IF NOT EXISTS crystaleye_plates (
-  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  barcode VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
-  rockmaker_plate_id BIGINT UNSIGNED NOT NULL,
-  name VARCHAR(255) NOT NULL,
-  folder_node_id BIGINT UNSIGNED NULL,       -- crystaleye_folders.node_id of the folder the plate is directly in
-  owner_name VARCHAR(255) NULL,              -- RockMaker user
-  format VARCHAR(255) NULL,                  -- container type name
-  created_at DATETIME NULL,                  -- RockMaker's creation date
-  last_seen_at DATETIME NOT NULL,
-  gone_at DATETIME NULL,
-  UNIQUE KEY uq_barcode (barcode),
-  KEY idx_folder (folder_node_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS crystaleye_folders (
-  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  node_id BIGINT UNSIGNED NOT NULL,          -- RockMaker TreeNode.ID
-  parent_node_id BIGINT UNSIGNED NULL,       -- NULL, or a node not listed here, = a top folder
-  name VARCHAR(255) NOT NULL,
-  path VARCHAR(1024) NOT NULL,               -- readable path, e.g. "Projects/Lab/Kinase"
-  last_seen_at DATETIME NOT NULL,
-  gone_at DATETIME NULL,
-  UNIQUE KEY uq_node (node_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 -- Scores given by people, crystal marks and the one shared scoring setup. The
 -- CrystalEye desktop window writes the scores and marks through Nucleo; this
 -- module reads the scores for its plate map, writes none, and does not use the
@@ -128,7 +99,7 @@ CREATE TABLE IF NOT EXISTS crystaleye_crystal_marks (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- The setup shared by the desktop window and this module (which edits it:
--- services/scoreSetup.js): one row, name 'default'. No row: both use the window's built-in default. document is JSON:
+-- CrystalEye's tools, requests setup.saved and setup.save): one row, name 'default'. No row: both use the window's built-in default. document is JSON:
 --   { "levels": [{ "level": 0, "description": "Clear", "colour": "#6495ed" }, ...],
 --     "threshold": 1.0,
 --     "mappings": [{ "group_id": 15, "name": "X", "level": 9, "scaled": true }, ...] }
