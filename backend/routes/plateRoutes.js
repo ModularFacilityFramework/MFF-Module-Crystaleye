@@ -1,6 +1,8 @@
 // What the plate views read. A person sees a plate here only when both hold:
 // the link table puts it in a project they may read (core's check), and
-// CrystalEye's tools, run as that person, list it among their plates. One more
+// CrystalEye's tools, run as that person, list it among their plates. Facility
+// staff (ALL_ROLES) may ask for scope=all instead, and then see every linked
+// plate; anyone else asking for it is answered as for "mine". One more
 // rule: in the Project template (project.is_template) a person sees only the
 // plates they linked, unless they own it or are an administrator or developer.
 // This module never links plates to the template, but the desktop tools write
@@ -12,11 +14,28 @@ const express = require('express');
 const { BARCODE, toId, listLinks } = require('../services/plateLinks');
 const { ReadFailed, unexpected, quick, handling } = require('../services/nucleoRead');
 const buildOwnPlates = require('../services/ownPlates');
+const buildStaffSync = require('../services/staffSync');
 const view = require('../services/plateData');
+
+// May see everyone's plates: MFF administrators and facility managers (the
+// developer is an administrator for this purpose).
+const ALL_ROLES = buildStaffSync.STAFF_ROLES;
 
 module.exports = function buildRouter(coreApi) {
   const router = express.Router();
   const ownPlates = buildOwnPlates(coreApi);
+  const staff = buildStaffSync(coreApi);
+
+  // -> { canSeeAll, scope }: the scope asked for with ?scope=, "mine" unless the
+  // user is allowed "all". A saved choice that is no longer allowed just falls
+  // back to "mine".
+  async function scopeOf(req) {
+    // The tools check crystaleye_staff, so it is brought up to date first.
+    await staff.sync(req.query.reload === '1');
+    const roles = await coreApi.getUserRoles(req.user);
+    const canSeeAll = roles.some(role => ALL_ROLES.includes(role));
+    return { canSeeAll, scope: canSeeAll && req.query.scope === 'all' ? 'all' : 'mine' };
+  }
 
   // -> { access, links } for a project the user may read, else null after
   // having answered.
@@ -60,7 +79,8 @@ module.exports = function buildRouter(coreApi) {
       res.status(404).json({ error: 'This plate is not in this project' });
       return null;
     }
-    const own = await ownPlates.find(req.user, link);
+    const { scope } = await scopeOf(req);
+    const own = await ownPlates.find(req.user, link, scope);
     if (!own) {
       res.status(404).json({
         error: 'RockMaker does not list this plate among yours, so its details cannot be shown',
@@ -80,22 +100,31 @@ module.exports = function buildRouter(coreApi) {
   router.get('/plates', ...route('Failed to fetch plates', async (req, res) => {
     const found = await project(req, res);
     if (!found) return;
+    const { canSeeAll, scope } = await scopeOf(req);
     let own = null;
     let factsError = null;
     if (found.links.length > 0) {
       try {
-        own = await ownPlates.list(req.user, req.query.reload === '1' ? 0 : ownPlates.KEEP_MS);
+        own = await ownPlates.list(req.user, req.query.reload === '1' ? 0 : ownPlates.KEEP_MS, scope);
       } catch (err) {
         if (!(err instanceof ReadFailed)) throw err;
         console.warn(`crystaleye: plate details not read (${err.reason}): ${err.message}`);
         factsError = { error: err.message, reason: err.reason };
       }
     }
+    // The tools answer "no RockMaker user for you" with an empty list and a reason.
+    if (own && own.problem) factsError = own.problem;
+    // "mine": a plate that is not on the person's list is not shown at all, and
+    // when the list cannot be read, no plate is (never fall back to showing all).
+    const shown = scope === 'all' ? found.links
+      : found.links.filter(link => own && ownPlates.match(own, link));
     res.json({
       projectId: found.projectId,
       project: found.access.project,
       canWrite: found.access.can_write,
-      plates: found.links.map(link => {
+      scope,
+      canSeeAll,
+      plates: shown.map(link => {
         const match = own && ownPlates.match(own, link);
         return {
           id: link.barcode,

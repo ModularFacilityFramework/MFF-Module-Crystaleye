@@ -42,6 +42,23 @@ export function PlateChoice({ plates, chosen, order, onOrder, onChoose }) {
   );
 }
 
+// Whose plates: only facility staff (the server says so with canSeeAll) can pick
+// "All"; everyone else never sees this choice.
+export const SCOPES = [['mine', 'Mine'], ['all', 'All']];
+export function ScopeChoice({ scope, onScope }) {
+  return (
+    <fieldset className={styles.group}>
+      <legend>Plates</legend>
+      {SCOPES.map(([key, label]) => (
+        <label key={key} className={styles.tick}>
+          <input type="checkbox" checked={scope === key} onChange={() => onScope(key)} />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 // Tick boxes, never a drop-down; exactly one is ticked.
 export function ViewChoice({ view, onView }) {
   return (

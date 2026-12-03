@@ -15,7 +15,7 @@ import {
   indexResults, inspectionKey, isAvailable, latestInspection, mappingsByClass, sortPlates
 } from './plate/heat';
 import {
-  Inspections, ModelChoice, PLATE_ORDERS, PlateChoice, PlateFacts, VIEWS, ViewChoice
+  Inspections, ModelChoice, PLATE_ORDERS, PlateChoice, PlateFacts, SCOPES, ScopeChoice, VIEWS, ViewChoice
 } from './plate/LeftPanel';
 import PlateMapView from './plate/PlateMapView';
 import { DropView, HistoryView } from './plate/DropViews';
@@ -35,6 +35,9 @@ function PlateViewer({ coreApi, selection }) {
 
   const [view, setView] = usePageState(coreApi, 'crystaleye.plates.view', 'map', VIEWS.map(v => v[0]));
   const [order, setOrder] = usePageState(coreApi, 'crystaleye.plates.order', 'latest', PLATE_ORDERS.map(o => o[0]));
+  // "mine" or "all" (all only for facility staff; the server falls back to
+  // "mine" for anyone else, whatever was saved).
+  const [savedScope, setScope] = usePageState(coreApi, 'crystaleye.plates.scope', 'mine', SCOPES.map(s => s[0]));
   const [savedPlates, setSavedPlates] = usePageState(coreApi, 'crystaleye.plates.chosen', [], isPairs);
   const [savedInspections, setSavedInspections] = usePageState(coreApi, 'crystaleye.plates.inspections', [], isPairs);
   const [savedDrops, setSavedDrops] = usePageState(coreApi, 'crystaleye.plates.drops', [], isPairs);
@@ -45,7 +48,7 @@ function PlateViewer({ coreApi, selection }) {
   const [{ version, reloaded }, setReload] = useState({ version: 0, reloaded: null });
 
   const listed = useRead(api, projectId === null ? null
-    : `/crystaleye/plates?projectId=${projectId}${reloaded === projectId ? '&reload=1' : ''}`, version);
+    : `/crystaleye/plates?projectId=${projectId}&scope=${savedScope}${reloaded === projectId ? '&reload=1' : ''}`, version);
   // Once that answer is here, later reads of the list are ordinary ones.
   const settled = !listed.loading;
   useEffect(() => {
@@ -58,7 +61,7 @@ function PlateViewer({ coreApi, selection }) {
   const savedBarcode = recall(savedPlates, projectId);
   const chosen = ordered.find(p => p.barcode === savedBarcode) || ordered[0] || null;
   const plateQuery = chosen && chosen.facts
-    ? `projectId=${projectId}&barcode=${encodeURIComponent(chosen.barcode)}` : null;
+    ? `projectId=${projectId}&scope=${savedScope}&barcode=${encodeURIComponent(chosen.barcode)}` : null;
   const read = useRead(api, plateQuery === null ? null : `/crystaleye/view/plate?${plateQuery}`, version);
   const detail = read.data;
 
@@ -95,7 +98,12 @@ function PlateViewer({ coreApi, selection }) {
   function plateContent() {
     if (!chosen) {
       const shown = (listed.data && listed.data.project) || project;
-      return <p className={styles.empty}>No plates yet in {shown ? `${shown.number} ${shown.title}` : 'this project'}.</p>;
+      const where = shown ? `${shown.number} ${shown.title}` : 'this project';
+      return (
+        <p className={styles.empty}>
+          {listed.data && listed.data.scope === 'mine' ? `None of your plates are in ${where} yet.` : `No plates yet in ${where}.`}
+        </p>
+      );
     }
     if (!chosen.facts) {
       return (
@@ -159,6 +167,7 @@ function PlateViewer({ coreApi, selection }) {
   return (
     <div className={styles.layout}>
       <aside className={styles.left}>
+        {listed.data && listed.data.canSeeAll && <ScopeChoice scope={listed.data.scope} onScope={setScope} />}
         <PlateChoice plates={ordered} chosen={chosen} order={order} onOrder={setOrder} onChoose={choosePlate} />
         <ViewChoice view={view} onView={setView} />
         {detail && (

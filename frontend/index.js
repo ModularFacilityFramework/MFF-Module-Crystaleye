@@ -30,10 +30,11 @@ export function register(coreApi) {
     key: manifest.id,
     label: manifest.label,
     component: () => <Dashboard coreApi={coreApi} />,
-    // Core v0.1.275: the menu entry's icon, and Focus mode for the plate map
-    // (hides core's bars). An older core ignores both.
+    // Core v0.1.275: the menu entry's icon, and a viewer page like Moorhen's: no
+    // padding, Focus mode on. An older core ignores these.
     icon: 'CE',
     focus: true,
+    viewer: true,
     position: 11 // placeholder - see comment above; real value depends on core's published numbers
   });
 
@@ -44,6 +45,7 @@ export function register(coreApi) {
     component: () => <Dashboard coreApi={coreApi} />,
     icon: 'CE',
     focus: true,
+    viewer: true,
     // Indents this left-menu entry directly below the MX module's one (core
     // v0.1.239). Only the menu changes. Core shows an ordinary entry when MX has
     // none for this user, and an older core ignores the option, so the module

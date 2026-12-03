@@ -1,14 +1,17 @@
-// The "Setup" tab, for facility staff: the desktop window's two setup pages.
+// The "Setup" tab, for facility staff: the desktop window's two setup pages and
+// the RockMaker-user mapping (its server routes accept administrators only).
 // The chosen page is kept per user (key crystaleye.setup.page).
 import React from 'react';
 import usePageState from '../hooks/usePageState';
 import styles from '../styles/ScoringSetup.module.css';
 import PlateLinksTab from './PlateLinksTab';
 import ScoringSetup from './ScoringSetup';
+import UserMapTab from './UserMapTab';
 
 const PAGES = [
   { key: 'links', label: 'Plate links', component: PlateLinksTab },
-  { key: 'scoring', label: 'Scoring', component: ScoringSetup }
+  { key: 'scoring', label: 'Scoring', component: ScoringSetup },
+  { key: 'users', label: 'RockMaker users', component: UserMapTab }
 ];
 
 function SetupTab(props) {

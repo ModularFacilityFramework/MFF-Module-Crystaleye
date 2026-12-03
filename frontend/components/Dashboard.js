@@ -28,7 +28,10 @@ const TABS = [
 // Core's own-page slot (registerMenuPage) is a flex row beside the sidebar: take
 // the full width, as inside the Dashboard tab, and allow shrinking (minWidth) so
 // that a wide table scrolls in its own box instead of widening the page.
-const rootStyle = { width: '100%', minWidth: 0 };
+// The page is a viewer (no padding from core): fill the height, and let the
+// content below the tab row scroll in its own box.
+const rootStyle = { width: '100%', minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' };
+const contentStyle = { flex: 1, minHeight: 0, overflow: 'auto' };
 
 const noticeStyle = { marginBottom: '8px' };
 
@@ -92,7 +95,7 @@ function Dashboard({ coreApi }) {
           </button>
         ))}
       </div>
-      <div>
+      <div style={contentStyle}>
         <ActiveComponent coreApi={coreApi} selection={selection} />
       </div>
     </>
