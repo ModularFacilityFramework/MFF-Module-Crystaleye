@@ -234,7 +234,6 @@ function ScoringSetup({ coreApi }) {
 
   return (
     <div>
-      <h3 className={own.title}>Scoring</h3>
       <p className={styles.note}>
         One setup, shared with the CrystalEye desktop window.{' '}
         {data.saved

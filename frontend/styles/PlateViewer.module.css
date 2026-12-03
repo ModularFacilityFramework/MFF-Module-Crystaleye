@@ -32,29 +32,31 @@
 }
 
 .mainHead h3 {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .loading,
 .empty {
-  color: #666;
+  color: var(--ink-muted);
   font-style: italic;
 }
 
 .error {
-  color: #dc3545;
+  color: var(--danger);
 }
 
 .note {
-  color: #666;
+  color: var(--ink-muted);
   font-size: 12px;
 }
 
 .warning {
   font-size: 12px;
-  color: #856404;
-  background-color: #fff3cd;
-  border: 1px solid #ffc107;
+  color: var(--ink);
+  background-color: color-mix(in srgb, var(--status-warn) 18%, var(--surface));
+  border: 1px solid var(--status-warn);
   border-radius: 4px;
   padding: 8px 12px;
 }
@@ -70,7 +72,7 @@
   box-sizing: border-box;
   width: 100%;
   padding: 5px 8px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--line);
   border-radius: 4px;
   font-size: 13px;
 }
@@ -91,17 +93,17 @@
 .reload,
 .stepper button {
   padding: 4px 10px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--line);
   border-radius: 4px;
-  background-color: #ffffff;
+  background-color: var(--surface);
   font-size: 12px;
   cursor: pointer;
 }
 
 .orderChosen {
-  border-color: #007bff;
-  background-color: #007bff;
-  color: #ffffff;
+  border-color: var(--brand);
+  background-color: var(--brand);
+  color: var(--on-chrome);
 }
 
 .stepper button:disabled {
@@ -112,7 +114,7 @@
 .group {
   margin: 0;
   padding: 6px 10px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--line);
   border-radius: 4px;
 }
 
@@ -131,7 +133,7 @@
 }
 
 .tickOff {
-  color: #999;
+  color: var(--ink-muted);
   cursor: default;
 }
 
@@ -141,7 +143,7 @@
   padding: 0;
   max-height: 230px;
   overflow: auto;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--line);
   border-radius: 4px;
 }
 
@@ -161,13 +163,13 @@
 }
 
 .inspectionChosen {
-  border-left-color: #007bff;
-  background-color: #e7f1ff;
+  border-left-color: var(--brand);
+  background-color: color-mix(in srgb, var(--brand) 15%, var(--surface));
   font-weight: 600;
 }
 
 .inspectionInfo {
-  color: #666;
+  color: var(--ink-muted);
   font-size: 11px;
   font-weight: normal;
 }
@@ -175,9 +177,9 @@
 .type {
   display: inline-block;
   padding: 0 6px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background-color: #f8f9fa;
+  background-color: var(--surface-alt);
 }
 
 .facts,
@@ -194,7 +196,7 @@
 
 .facts dt,
 .scores dt {
-  color: #666;
+  color: var(--ink-muted);
 }
 
 .facts dd,
@@ -218,45 +220,51 @@
 }
 
 .axis {
-  fill: #666;
+  fill: var(--ink-muted);
   font-size: 26px;
   text-anchor: middle;
 }
 
 .well {
-  fill: #f8f9fa;
-  stroke: #adb5bd;
+  fill: var(--surface-alt);
+  stroke: var(--ink-muted);
   stroke-width: 2;
 }
 
 .reservoir {
-  fill: #e9ecef;
-  stroke: #ced4da;
+  fill: var(--surface-hover);
+  stroke: var(--line);
   stroke-width: 2;
 }
 
 .noDrop {
   fill: none;
-  stroke: #ced4da;
+  stroke: var(--line);
   stroke-width: 1.5;
   stroke-dasharray: 4 4;
 }
 
 .drop,
 .dropChosen {
-  stroke: #6c757d;
+  stroke: var(--ink-muted);
   stroke-width: 2;
   cursor: pointer;
 }
 
 .dropChosen {
-  stroke: #007bff;
+  stroke: var(--brand);
   stroke-width: 7;
+}
+
+/* Below the threshold a drop has no heat colour. The class beats the fill
+   attribute, which is why the coloured ones are not given it. */
+.uncoloured {
+  fill: var(--surface);
 }
 
 .drop:hover,
 .drop:focus {
-  stroke: #212529;
+  stroke: var(--ink);
   stroke-width: 4;
   outline: none;
 }
@@ -279,7 +287,7 @@
   display: inline-block;
   width: 200px;
   height: 12px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--line);
 }
 
 .steppers {
@@ -301,9 +309,9 @@
   justify-content: center;
   min-height: 140px;
   padding: 16px;
-  border: 1px dashed #adb5bd;
+  border: 1px dashed var(--ink-muted);
   border-radius: 4px;
-  color: #666;
+  color: var(--ink-muted);
   text-align: center;
 }
 
@@ -316,7 +324,7 @@
   width: 12px;
   height: 12px;
   margin-right: 6px;
-  border: 1px solid #6c757d;
+  border: 1px solid var(--ink-muted);
   border-radius: 2px;
   vertical-align: middle;
 }
@@ -326,13 +334,13 @@
 }
 
 .noScore {
-  color: #999;
+  color: var(--ink-muted);
 }
 
 .tableScroll {
   max-height: 460px;
   overflow: auto;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--line);
   border-radius: 4px;
 }
 
@@ -346,7 +354,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background-color: #f8f9fa;
+  background-color: var(--surface-alt);
   text-align: left;
   white-space: nowrap;
 }
@@ -354,11 +362,11 @@
 .table th,
 .table td {
   padding: 5px 8px;
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid var(--line);
 }
 
 .chosenRow {
-  background-color: #e7f1ff;
+  background-color: color-mix(in srgb, var(--brand) 15%, var(--surface));
 }
 
 .clickable {
@@ -369,7 +377,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: #007bff;
+  color: var(--brand);
   font-size: inherit;
   cursor: pointer;
 }

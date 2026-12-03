@@ -30,7 +30,7 @@ function Stepper({ label, value, list, current, onChoose }) {
 
 function Swatch({ value, setup }) {
   if (value === null) return <span className={styles.noScore}>—</span>;
-  const colour = value >= setup.threshold ? heatColour(value) : '#ffffff';
+  const colour = value >= setup.threshold ? heatColour(value) : 'var(--surface)';
   return (
     <span className={styles.value}>
       <span className={styles.swatch} style={{ backgroundColor: colour }} />

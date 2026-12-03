@@ -1,0 +1,29 @@
+/* The module's own sub-tabs, styled as core's tab row (docs/MFF-Core_module-ui-guide.md,
+   "Theme and layout"): colours are core's variables only. */
+.tabBar {
+  display: flex;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  background-color: var(--surface-alt);
+}
+
+.tab {
+  padding: 6px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background-color: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background-color: var(--surface-hover);
+}
+
+.tabActive {
+  border-bottom-color: var(--brand);
+  background-color: var(--surface);
+  color: var(--brand);
+  font-weight: 600;
+}

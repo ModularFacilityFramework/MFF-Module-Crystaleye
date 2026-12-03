@@ -251,7 +251,6 @@ function PlateLinksTab({ coreApi }) {
 
   return (
     <div>
-      <h3 className={styles.title}>Plate links</h3>
       {data.listError ? (
         <p className={styles.warning}>
           {data.listError.error}. Only plates that already have a project are shown, and there are no folders to link.

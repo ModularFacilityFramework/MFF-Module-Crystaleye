@@ -74,9 +74,9 @@ function PlateMapView({
             return (
               <circle
                 key={place.drop}
-                className={chosen ? styles.dropChosen : styles.drop}
+                className={`${chosen ? styles.dropChosen : styles.drop}${shows ? '' : ` ${styles.uncoloured}`}`}
                 cx={place.cx} cy={place.cy} r={place.r}
-                fill={shows ? heatColour(value) : '#ffffff'}
+                fill={shows ? heatColour(value) : undefined}
                 role="button" tabIndex="0" aria-label={lines[0]}
                 data-well={record.well} data-drop={record.drop}
                 onClick={() => onOpen(record.wellDropId)}

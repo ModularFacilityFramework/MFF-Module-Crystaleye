@@ -2,11 +2,10 @@
 // registerDashboardTab/registerMenuPage in frontend/index.js. Renders inside
 // core's own Dashboard content wrapper (registerDashboardTab case) or inside
 // the persistent shell (registerMenuPage case) - either way core already
-// applies the outer page padding/background, so this component starts
-// directly with its own sub-tab bar, no full-page wrapper of its own. See
-// docs/MFF-Core_module-ui-guide.md (sub-tab bar pattern) for where these style values
-// come from - they're not invented, they match core's own Setup tab
-// (Preferences/File Upload) exactly, so this stays visually native.
+// applies the outer page padding (8 px), so this component starts directly with
+// its own sub-tab bar, no full-page wrapper, padding or page heading of its own.
+// The tab styles are core's, in variables (docs/MFF-Core_module-ui-guide.md,
+// "Theme and layout"): no hex colours.
 //
 // Add a new tab here for every real page/section this module grows -
 // PlateViewer is the module's main screen; PageAccessTab gates this module's
@@ -16,6 +15,7 @@ import PlateViewer from './PlateViewer';
 import PageAccessTab from './PageAccessTab';
 import SetupTab from './SetupTab';
 import usePageState from '../hooks/usePageState';
+import styles from '../styles/Dashboard.module.css';
 
 // 'setup' and 'page-access' are deliberately not in here - they are staff-only,
 // by the same canManageUsers check that gates editing the access list in
@@ -25,38 +25,12 @@ const TABS = [
   { key: 'overview', label: 'Plates', component: PlateViewer }
 ];
 
-const tabBarStyle = {
-  display: 'flex',
-  borderBottom: '1px solid #dee2e6',
-  marginBottom: '20px',
-  backgroundColor: '#f8f9fa'
-};
-
-function tabStyle(isActive) {
-  return {
-    padding: '10px 20px',
-    cursor: 'pointer',
-    backgroundColor: isActive ? '#ffffff' : 'transparent',
-    borderBottom: isActive ? '2px solid #007bff' : 'none',
-    fontWeight: isActive ? 'bold' : 'normal',
-    border: isActive ? '1px solid #dee2e6' : 'none',
-    fontSize: '13px'
-  };
-}
-
-const contentPanelStyle = {
-  backgroundColor: '#ffffff',
-  padding: '20px',
-  border: '1px solid #dee2e6',
-  borderRadius: '0 0 4px 4px'
-};
-
 // Core's own-page slot (registerMenuPage) is a flex row beside the sidebar: take
 // the full width, as inside the Dashboard tab, and allow shrinking (minWidth) so
 // that a wide table scrolls in its own box instead of widening the page.
 const rootStyle = { width: '100%', minWidth: 0 };
 
-const noticeStyle = { marginBottom: '20px' };
+const noticeStyle = { marginBottom: '8px' };
 
 // Stands in for ProjectTabs' selection on a core without them: nothing
 // project-specific is shown.
@@ -106,18 +80,19 @@ function Dashboard({ coreApi }) {
   // selection.projectId, and create only when selection.canCreate.
   const renderContent = selection => (
     <>
-      <div style={tabBarStyle}>
+      <div className={styles.tabBar}>
         {visibleTabs.map(tab => (
-          <div
+          <button
             key={tab.key}
-            style={tabStyle(tab.key === currentTab.key)}
+            type="button"
+            className={tab.key === currentTab.key ? `${styles.tab} ${styles.tabActive}` : styles.tab}
             onClick={() => setActiveTab(tab.key)}
           >
             {tab.label}
-          </div>
+          </button>
         ))}
       </div>
-      <div style={contentPanelStyle}>
+      <div>
         <ActiveComponent coreApi={coreApi} selection={selection} />
       </div>
     </>

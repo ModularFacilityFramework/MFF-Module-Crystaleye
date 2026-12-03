@@ -4,7 +4,7 @@
   display: flex;
   gap: 4px;
   margin-bottom: 14px;
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid var(--line);
 }
 
 .page,
@@ -18,12 +18,8 @@
 }
 
 .pageChosen {
-  border-bottom-color: #007bff;
+  border-bottom-color: var(--brand);
   font-weight: 600;
-}
-
-.title {
-  margin-top: 0;
 }
 
 .description {
@@ -31,7 +27,7 @@
   width: 100%;
   min-width: 220px;
   padding: 3px 6px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--line);
   border-radius: 4px;
   font-size: 12px;
 }
@@ -45,7 +41,7 @@
 .hex {
   width: 6em;
   padding: 3px 6px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--line);
   border-radius: 4px;
   font-family: monospace;
   font-size: 12px;
@@ -54,7 +50,7 @@
 .threshold {
   width: 4em;
   padding: 3px 6px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--line);
   border-radius: 4px;
   font-size: 13px;
 }
@@ -86,18 +82,18 @@
 
 .buttons button {
   padding: 6px 14px;
-  border: 1px solid #6c757d;
+  border: 1px solid var(--ink-muted);
   border-radius: 4px;
-  background-color: #ffffff;
-  color: #212529;
+  background-color: var(--surface);
+  color: var(--ink);
   font-size: 13px;
   cursor: pointer;
 }
 
 .buttons button.primary {
-  border-color: #007bff;
-  background-color: #007bff;
-  color: #ffffff;
+  border-color: var(--brand);
+  background-color: var(--brand);
+  color: var(--on-chrome);
 }
 
 .buttons button:disabled {
@@ -106,5 +102,5 @@
 }
 
 .saved {
-  color: #28a745;
+  color: var(--status-ok);
 }
