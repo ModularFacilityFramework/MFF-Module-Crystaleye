@@ -28,6 +28,9 @@ module.exports = function buildOwnPlates(coreApi, now = Date.now) {
     if (!Array.isArray(result.plates)) throw unexpected();
     const byBarcode = new Map(); // lower-case barcode -> plates (RockMaker ignores case)
     for (const plate of result.plates) {
+      // A screen's own plate (CrystalEye 1.0.50) has an empty barcode: it is never
+      // a key, and no link can mean it.
+      if (!plate.barcode) continue;
       const key = String(plate.barcode || '').toLowerCase();
       if (!byBarcode.has(key)) byBarcode.set(key, []);
       byBarcode.get(key).push(plate);
