@@ -8,6 +8,7 @@
 // so a row does not move while it is being edited.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import usePageState from '../hooks/usePageState';
+import { Tip } from './help';
 import styles from '../styles/PlateViewer.module.css';
 import own from '../styles/ScoringSetup.module.css';
 import { SortedTable, dateFormats, errorText } from './plate/shared';
@@ -204,6 +205,7 @@ function ScoringSetup({ coreApi }) {
       {
         key: 'scaled',
         label: 'Scaled',
+        head: <Tip coreApi={coreApi} tab="setup" tipKey="scaled" anchor="scoring">Scaled</Tip>,
         type: 'number',
         value: name => (savedMapping(name) && savedMapping(name).scaled ? 1 : 0),
         show: name => {
@@ -265,7 +267,9 @@ function ScoringSetup({ coreApi }) {
         columns={levelColumns} rows={SCORES} rowKey={level => level} empty=""
       />
 
-      <h4 className={styles.subTitle}>Colour threshold</h4>
+      <h4 className={styles.subTitle}>
+        <Tip coreApi={coreApi} tab="setup" tipKey="threshold" anchor="scoring">Colour threshold</Tip>
+      </h4>
       <label className={styles.tick}>
         Drops whose value is below
         <input

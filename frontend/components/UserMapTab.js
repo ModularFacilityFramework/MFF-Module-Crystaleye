@@ -8,6 +8,7 @@
 // draft, until saved or cleared).
 import React, { useEffect, useMemo, useState } from 'react';
 import usePageState from '../hooks/usePageState';
+import { Tip } from './help';
 import styles from '../styles/PlateViewer.module.css';
 import { errorText } from './plate/shared';
 
@@ -77,9 +78,11 @@ function UserMapTab({ coreApi }) {
     }
   }
 
+  const head = (column, label) => (column === 'rockmaker'
+    ? <Tip coreApi={coreApi} tab="setup" tipKey="rockmaker-user" anchor="rockmaker-users">{label}</Tip> : label);
   const heading = ([column, label]) => (SortHeader && table.toggle
-    ? <SortHeader key={column} table={table} column={column} label={label}>{label}</SortHeader>
-    : <th key={column}>{label}</th>);
+    ? <SortHeader key={column} table={table} column={column} label={label}>{head(column, label)}</SortHeader>
+    : <th key={column}>{head(column, label)}</th>);
 
   if (users === null && !error) return <p className={styles.loading}>Loading the users...</p>;
   return (

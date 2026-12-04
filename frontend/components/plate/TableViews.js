@@ -4,6 +4,7 @@ import React from 'react';
 import styles from '../../styles/PlateViewer.module.css';
 import usePageState from '../../hooks/usePageState';
 import { SortedTable, matches, useRead, yesNo } from './shared';
+import { Tip } from '../help';
 
 const isText = value => typeof value === 'string';
 const isBoolean = value => typeof value === 'boolean';
@@ -112,6 +113,9 @@ export function PlateListView({ coreApi, plates, chosen, onOpen, formats }) {
   const rows = plates.filter(p => matches(shownValues(columns, p), search));
   // The barcode is the way in from the keyboard.
   columns[0].show = p => <button type="button" className={styles.link}>{p.barcode}</button>;
+  columns[columns.length - 1].head = (
+    <Tip coreApi={coreApi} tab="crystaleye" tipKey="best-score" anchor="plate-list">Best score</Tip>
+  );
   return (
     <div>
       <input

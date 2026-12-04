@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import usePageState from '../hooks/usePageState';
+import { Help, Tip } from './help';
 
 const wrapperStyle = { border: '1px solid var(--line)', borderRadius: '4px', overflow: 'auto' };
 const tableStyle = { width: '100%', borderCollapse: 'collapse' };
@@ -88,6 +89,10 @@ function PageAccessTab({ coreApi }) {
   return (
     <div>
       {!canSave && <p style={hintStyle}>Read-only - you cannot change page access.</p>}
+      <div>
+        <Tip coreApi={coreApi} tab="page-access" tipKey="roles">Who can open each page</Tip>{' '}
+        <Help coreApi={coreApi} page="page-access" anchor="what-to-do" label="Page access" />
+      </div>
       <div style={wrapperStyle}>
         <table style={tableStyle}>
           <thead style={theadStyle}>

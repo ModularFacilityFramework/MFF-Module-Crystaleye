@@ -3,15 +3,16 @@
 // The chosen page is kept per user (key crystaleye.setup.page).
 import React from 'react';
 import usePageState from '../hooks/usePageState';
+import { Help } from './help';
 import styles from '../styles/ScoringSetup.module.css';
 import PlateLinksTab from './PlateLinksTab';
 import ScoringSetup from './ScoringSetup';
 import UserMapTab from './UserMapTab';
 
 const PAGES = [
-  { key: 'links', label: 'Plate links', component: PlateLinksTab },
-  { key: 'scoring', label: 'Scoring', component: ScoringSetup },
-  { key: 'users', label: 'RockMaker users', component: UserMapTab }
+  { key: 'links', label: 'Plate links', help: 'plate-links', component: PlateLinksTab },
+  { key: 'scoring', label: 'Scoring', help: 'scoring', component: ScoringSetup },
+  { key: 'users', label: 'RockMaker users', help: 'rockmaker-users', component: UserMapTab }
 ];
 
 function SetupTab(props) {
@@ -30,6 +31,7 @@ function SetupTab(props) {
             {p.label}
           </button>
         ))}
+        <Help coreApi={props.coreApi} page="setup" anchor={page.help} label={page.label} />
       </div>
       <Page {...props} />
     </div>

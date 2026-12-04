@@ -48,7 +48,8 @@ export const remember = (pairs, key, value) => {
 const unsortedRows = rows => ({ rows });
 
 // A table with core's two sort buttons on every column. columns:
-// [{ key, label, value(row) (what is sorted), type, show(row) }]
+// [{ key, label, head (what the heading draws, else the label),
+//    value(row) (what is sorted), type, show(row) }]
 export function SortedTable({
   coreApi, rememberAs, defaultSort, columns, rows, rowKey, rowClass, onRowClick, empty
 }) {
@@ -63,8 +64,8 @@ export function SortedTable({
         <thead>
           <tr>
             {columns.map(c => (SortHeader && table.toggle
-              ? <SortHeader key={c.key} table={table} column={c.key} label={c.label}>{c.label}</SortHeader>
-              : <th key={c.key}>{c.label}</th>))}
+              ? <SortHeader key={c.key} table={table} column={c.key} label={c.label}>{c.head || c.label}</SortHeader>
+              : <th key={c.key}>{c.head || c.label}</th>))}
           </tr>
         </thead>
         <tbody>

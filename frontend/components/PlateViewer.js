@@ -10,6 +10,7 @@
 // so that a plate opens on its newest imaging.
 import React, { useEffect, useMemo, useState } from 'react';
 import usePageState from '../hooks/usePageState';
+import { Help, Tip } from './help';
 import styles from '../styles/PlateViewer.module.css';
 import {
   indexResults, inspectionKey, isAvailable, latestInspection, mappingsByClass, sortPlates
@@ -21,6 +22,11 @@ import PlateMapView from './plate/PlateMapView';
 import { DropView, HistoryView } from './plate/DropViews';
 import { DropInfoView, LocationView, PlateListView } from './plate/TableViews';
 import { dateFormats, isPairs, recall, remember, useRead } from './plate/shared';
+
+// The section of the help page "crystaleye" for each view.
+const VIEW_HELP = {
+  map: 'plate-map', drop: 'drop', history: 'history', info: 'drop-information', list: 'plate-list', location: 'location'
+};
 
 const isTexts = value => Array.isArray(value) && value.every(v => typeof v === 'string');
 const NO_PLATES = [];
@@ -142,7 +148,7 @@ function PlateViewer({ coreApi, selection }) {
     if (view === 'drop') {
       return (
         <DropView
-          barcode={chosen.barcode} barcodes={ordered.map(p => p.barcode)} onPlate={choosePlate}
+          coreApi={coreApi} barcode={chosen.barcode} barcodes={ordered.map(p => p.barcode)} onPlate={choosePlate}
           drops={drops} drop={drop} onDrop={chooseDrop} inspection={inspection} {...scoring}
         />
       );
@@ -167,18 +173,22 @@ function PlateViewer({ coreApi, selection }) {
   return (
     <div className={styles.layout}>
       <aside className={styles.left}>
-        {listed.data && listed.data.canSeeAll && <ScopeChoice scope={listed.data.scope} onScope={setScope} />}
-        <PlateChoice plates={ordered} chosen={chosen} order={order} onOrder={setOrder} onChoose={choosePlate} />
-        <ViewChoice view={view} onView={setView} />
+        {listed.data && listed.data.canSeeAll && <ScopeChoice coreApi={coreApi} scope={listed.data.scope} onScope={setScope} />}
+        <PlateChoice coreApi={coreApi} plates={ordered} chosen={chosen} order={order} onOrder={setOrder} onChoose={choosePlate} />
+        <ViewChoice coreApi={coreApi} view={view} onView={setView} />
         {detail && (
-          <Inspections inspections={inspections} chosen={inspection} formats={formats} onChoose={chooseInspection} />
+          <Inspections coreApi={coreApi} inspections={inspections} chosen={inspection} formats={formats} onChoose={chooseInspection} />
         )}
-        <ModelChoice models={models} index={index} unticked={unticked} onTick={tick} />
+        <ModelChoice coreApi={coreApi} models={models} index={index} unticked={unticked} onTick={tick} />
         <PlateFacts plate={chosen} formats={formats} />
       </aside>
       <div className={styles.main}>
         <div className={styles.mainHead}>
-          <h3>{title}{chosen && view !== 'list' ? ` — plate ${chosen.barcode}` : ''}</h3>
+          <h3>
+            {title}{chosen && view !== 'list' ? ` — plate ${chosen.barcode}` : ''}{' '}
+            <Help coreApi={coreApi} page="crystaleye" anchor={VIEW_HELP[view]} label={title} />
+          </h3>
+          <Tip coreApi={coreApi} tab="crystaleye" tipKey="read-again" anchor="choosing-a-plate" />
           <button
             type="button" className={styles.reload}
             onClick={() => setReload(r => ({ version: r.version + 1, reloaded: projectId }))}

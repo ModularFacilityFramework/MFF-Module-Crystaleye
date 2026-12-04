@@ -11,6 +11,7 @@
 // ones a search, another folder or the row limit leaves out.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import usePageState from '../hooks/usePageState';
+import { Tip } from './help';
 import styles from '../styles/PlateLinksTab.module.css';
 import {
   BARCODE, buildTree, describeSkipped, foldersMatching, matches, plateRow
@@ -245,9 +246,13 @@ function PlateLinksTab({ coreApi }) {
       .map(part => () => api.post('/crystaleye/plate-links/unlink', { barcodes: part })));
   };
 
+  const tip = (tipKey, children) => (
+    <Tip coreApi={coreApi} tab="setup" tipKey={tipKey} anchor="plate-links">{children}</Tip>
+  );
+  const head = (column, label) => (column === 'how' ? tip('how-linked', label) : label);
   const heading = (table, [column, label]) => (SortHeader && table.toggle
-    ? <SortHeader key={column} table={table} column={column} label={label}>{label}</SortHeader>
-    : <th key={column}>{label}</th>);
+    ? <SortHeader key={column} table={table} column={column} label={label}>{head(column, label)}</SortHeader>
+    : <th key={column}>{head(column, label)}</th>);
 
   return (
     <div>
@@ -270,6 +275,7 @@ function PlateLinksTab({ coreApi }) {
             className={styles.search} type="search" placeholder="Search folders" aria-label="Search folders"
             value={folderSearch} onChange={e => setFolderSearch(e.target.value)}
           />
+          {tip('folder')}
           <div className={styles.scroll}>
             <button
               type="button" className={folder ? styles.allPlates : styles.allPlatesChosen}
@@ -369,17 +375,22 @@ function PlateLinksTab({ coreApi }) {
         </div>
       </div>
 
-      <p className={styles.note}>{project ? `Chosen project: ${project.number} ${project.title}` : 'No project chosen.'}</p>
+      <p className={styles.note}>
+        {project ? `Chosen project: ${project.number} ${project.title}` : 'No project chosen.'} {tip('project')}
+      </p>
       <div className={styles.buttons}>
         <button type="button" onClick={linkFolder} disabled={busy || !project || !folder || folder.total === 0}>
           Link folder
         </button>
+        {tip('link-folder')}
         <button type="button" onClick={linkPlates} disabled={busy || !project || ticked.length === 0}>
           Link selected plates
         </button>
+        {tip('link-selected')}
         <button type="button" className={styles.danger} onClick={unlink} disabled={busy || tickedLinked.length === 0}>
           Unlink
         </button>
+        {tip('unlink')}
         {busy && <span className={styles.loading}>Working...</span>}
       </div>
       {outcome && (

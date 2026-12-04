@@ -7,6 +7,7 @@ import {
   byImaged, dropValue, formatValue, heatColour, inspectionKey, isAvailable, modelResult, typeLabel
 } from './heat';
 import { SortedTable } from './shared';
+import { Tip } from '../help';
 
 const NO_PICTURES = 'Pictures are not shown in MFF yet. Use the CrystalEye desktop window to see them, '
   + 'to score drops and to mark crystals.';
@@ -40,7 +41,7 @@ function Swatch({ value, setup }) {
 }
 
 export function DropView({
-  barcode, barcodes, onPlate, drops, drop, onDrop, inspection, models, ticked, index, setup, mappings, formats
+  coreApi, barcode, barcodes, onPlate, drops, drop, onDrop, inspection, models, ticked, index, setup, mappings, formats
 }) {
   const wells = [...new Set(drops.map(d => d.well))];
   const inWell = drops.filter(d => d.well === drop.well);
@@ -84,7 +85,7 @@ export function DropView({
                 </React.Fragment>
               );
             })}
-            <dt>Heat map value</dt>
+            <dt><Tip coreApi={coreApi} tab="crystaleye" tipKey="heat-value" anchor="plate-map">Heat map value</Tip></dt>
             <dd><Swatch value={value} setup={setup} /></dd>
           </dl>
         </>
@@ -131,6 +132,7 @@ export function HistoryView({
     {
       key: 'value',
       label: 'Heat map value',
+      head: <Tip coreApi={coreApi} tab="crystaleye" tipKey="heat-value" anchor="plate-map">Heat map value</Tip>,
       type: 'number',
       value: r => r.value,
       show: r => <Swatch value={r.value} setup={setup} />
