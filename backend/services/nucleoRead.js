@@ -18,14 +18,24 @@ class ReadFailed extends Error {
 
 const unexpected = () => new ReadFailed('unexpected_answer', 'RockMaker\'s answer was not understood');
 
-// Runs one request for the user -> the object it printed.
+// CrystalEye's tools are moving to the answer envelope of Nucleo's screens:
+// { ok, message, errors, result, events }, a refusal being ok false with the
+// refusal as message. Both shapes are accepted, so that neither side has to be
+// updated first.
+const isEnvelope = printed => typeof printed.ok === 'boolean' && typeof printed.message === 'string';
+
+// Runs one request for the user -> its data (an envelope's "result").
 async function quick(coreApi, request, args, user) {
   if (typeof coreApi.nucleo?.quick !== 'function') {
     throw new ReadFailed('not_available', 'Reading RockMaker needs core 0.1.246 or later');
   }
   const answer = await coreApi.nucleo.quick({ app: APP, request, args, requestedBy: user });
-  if (!answer.ok) throw new ReadFailed(answer.reason, `RockMaker could not be read: ${answer.error}`, answer.error);
-  return answer.result || {};
+  const failed = (reason, text) => new ReadFailed(reason, `RockMaker could not be read: ${text}`, text);
+  if (!answer.ok) throw failed(answer.reason, answer.error);
+  const printed = answer.result || {};
+  if (!isEnvelope(printed)) return printed;
+  if (!printed.ok) throw failed('error', printed.message);
+  return printed.result || {};
 }
 
 // The tools decide whose plates to give from the account a request runs as, so
