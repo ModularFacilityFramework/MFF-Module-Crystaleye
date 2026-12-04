@@ -130,23 +130,12 @@ CREATE TABLE IF NOT EXISTS crystaleye_page_access (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Which RockMaker (Formulatrix) user an MFF user is, for the people whose two
--- names differ. CrystalEye's tools match the asking user by name first and read
--- this table only when no RockMaker user has that name, so that a person sees
--- only their own plates. Edited on the Setup tab by administrators; the tools
--- (Nucleo's account) only read it. A person with no match sees no plates.
+-- names differ. CrystalEye's tools (Nucleo's account) read and write it
+-- ("usermap.list", "usermap.set"); this module only creates the table. A link
+-- taken away stays as a row with rockmaker_user ''.
 CREATE TABLE IF NOT EXISTS crystaleye_user_map (
   mff_username VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL PRIMARY KEY,
   rockmaker_user VARCHAR(255) NOT NULL,
   set_by VARCHAR(255) NOT NULL,              -- MFF username
-  set_at DATETIME NOT NULL                   -- UTC
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Who may see every plate, not only their own: a row per MFF administrator,
--- facility manager or developer. Kept by this module from core's roles
--- (backend/services/staffSync.js); CrystalEye's tools only read it (Nucleo's
--- account), because a request cannot fake a row and Nucleo passes no roles.
-CREATE TABLE IF NOT EXISTS crystaleye_staff (
-  mff_username VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL PRIMARY KEY,
-  set_by VARCHAR(255) NOT NULL,              -- 'roles' when the sync wrote it
   set_at DATETIME NOT NULL                   -- UTC
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

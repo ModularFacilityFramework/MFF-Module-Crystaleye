@@ -41,6 +41,18 @@ async function sameUser(coreApi, user) {
   return who;
 }
 
+// The tools' refusals begin with a word: "invalid: ", "conflict: ", "not_allowed: ".
+const REFUSALS = { invalid: 400, conflict: 409, not_allowed: 403 };
+
+// Answers a request the tools refused, with their own text. -> false when the
+// error is anything else (the caller throws it on).
+function refused(res, err) {
+  const word = err instanceof ReadFailed && err.status === 502 && /^(\w+): /.exec(err.detail || '');
+  if (!word || !REFUSALS[word[1]]) return false;
+  res.status(REFUSALS[word[1]]).json({ error: err.detail.slice(word[0].length), reason: word[1] });
+  return true;
+}
+
 // Express handler wrapper: a failed read answers with its status and reason.
 const handling = (failure, handler) => async (req, res) => {
   try {
@@ -55,4 +67,4 @@ const handling = (failure, handler) => async (req, res) => {
   }
 };
 
-module.exports = { ReadFailed, unexpected, quick, sameUser, handling };
+module.exports = { ReadFailed, unexpected, quick, sameUser, refused, handling };

@@ -3,10 +3,7 @@
 // CrystalEye's tools' business, behind Nucleo ("setup.saved", "setup.save");
 // this file only passes the request on and renames the fields for the screen.
 const express = require('express');
-const { ReadFailed, unexpected, quick, handling } = require('../services/nucleoRead');
-
-// The tools' refusals begin with a word: "invalid: ", "conflict: ", "not_allowed: ".
-const REFUSALS = { invalid: 400, conflict: 409, not_allowed: 403 };
+const { unexpected, quick, refused, handling } = require('../services/nucleoRead');
 
 // "setup.saved" -> the shape the screen reads.
 function toScreen(result) {
@@ -41,9 +38,8 @@ module.exports = function buildRouter(coreApi) {
     try {
       await quick(coreApi, 'setup.save', { document: body.setup, replaces: body.basedOn || '' }, req.user);
     } catch (err) {
-      const word = err instanceof ReadFailed && err.status === 502 && /^(\w+): /.exec(err.detail || '');
-      if (!word || !REFUSALS[word[1]]) throw err;
-      return res.status(REFUSALS[word[1]]).json({ error: err.detail.slice(word[0].length), reason: word[1] });
+      if (refused(res, err)) return;
+      throw err;
     }
     res.json(toScreen(await quick(coreApi, 'setup.saved', {}, req.user)));
   }));

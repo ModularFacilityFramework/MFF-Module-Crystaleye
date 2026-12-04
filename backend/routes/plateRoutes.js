@@ -1,8 +1,9 @@
 // What the plate views read. A person sees a plate here only when both hold:
 // the link table puts it in a project they may read (core's check), and
 // CrystalEye's tools, run as that person, list it among their plates. Facility
-// staff (ALL_ROLES) may ask for scope=all instead, and then see every linked
-// plate; anyone else asking for it is answered as for "mine". One more
+// staff may ask for scope=all instead, and then see every linked plate; who is
+// staff is the tools' decision ("user.current"), and anyone else asking for it
+// is answered as for "mine". One more
 // rule: in the Project template (project.is_template) a person sees only the
 // plates they linked, unless they own it or are an administrator or developer.
 // This module never links plates to the template, but the desktop tools write
@@ -14,26 +15,17 @@ const express = require('express');
 const { BARCODE, toId, listLinks } = require('../services/plateLinks');
 const { ReadFailed, unexpected, quick, handling } = require('../services/nucleoRead');
 const buildOwnPlates = require('../services/ownPlates');
-const buildStaffSync = require('../services/staffSync');
 const view = require('../services/plateData');
-
-// May see everyone's plates: MFF administrators and facility managers (the
-// developer is an administrator for this purpose).
-const ALL_ROLES = buildStaffSync.STAFF_ROLES;
 
 module.exports = function buildRouter(coreApi) {
   const router = express.Router();
   const ownPlates = buildOwnPlates(coreApi);
-  const staff = buildStaffSync(coreApi);
 
   // -> { canSeeAll, scope }: the scope asked for with ?scope=, "mine" unless the
-  // user is allowed "all". A saved choice that is no longer allowed just falls
-  // back to "mine".
+  // tools say the user is staff. A saved choice that is no longer allowed just
+  // falls back to "mine".
   async function scopeOf(req) {
-    // The tools check crystaleye_staff, so it is brought up to date first.
-    await staff.sync(req.query.reload === '1');
-    const roles = await coreApi.getUserRoles(req.user);
-    const canSeeAll = roles.some(role => ALL_ROLES.includes(role));
+    const canSeeAll = await ownPlates.isStaff(req.user, req.query.reload === '1' ? 0 : ownPlates.STAFF_MS);
     return { canSeeAll, scope: canSeeAll && req.query.scope === 'all' ? 'all' : 'mine' };
   }
 
@@ -79,7 +71,8 @@ module.exports = function buildRouter(coreApi) {
       res.status(404).json({ error: 'This plate is not in this project' });
       return null;
     }
-    const { scope } = await scopeOf(req);
+    // Only "all" needs to know who is staff.
+    const { scope } = req.query.scope === 'all' ? await scopeOf(req) : { scope: 'mine' };
     const own = await ownPlates.find(req.user, link, scope);
     if (!own) {
       res.status(404).json({
@@ -100,17 +93,19 @@ module.exports = function buildRouter(coreApi) {
   router.get('/plates', ...route('Failed to fetch plates', async (req, res) => {
     const found = await project(req, res);
     if (!found) return;
-    const { canSeeAll, scope } = await scopeOf(req);
+    let canSeeAll = false;
+    let scope = 'mine';
     let own = null;
     let factsError = null;
-    if (found.links.length > 0) {
-      try {
+    try {
+      ({ canSeeAll, scope } = await scopeOf(req));
+      if (found.links.length > 0) {
         own = await ownPlates.list(req.user, req.query.reload === '1' ? 0 : ownPlates.KEEP_MS, scope);
-      } catch (err) {
-        if (!(err instanceof ReadFailed)) throw err;
-        console.warn(`crystaleye: plate details not read (${err.reason}): ${err.message}`);
-        factsError = { error: err.message, reason: err.reason };
       }
+    } catch (err) {
+      if (!(err instanceof ReadFailed)) throw err;
+      console.warn(`crystaleye: plate details not read (${err.reason}): ${err.message}`);
+      if (found.links.length > 0) factsError = { error: err.message, reason: err.reason };
     }
     // The tools answer "no RockMaker user for you" with an empty list and a reason.
     if (own && own.problem) factsError = own.problem;

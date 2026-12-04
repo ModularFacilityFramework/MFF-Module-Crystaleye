@@ -1,8 +1,8 @@
 // The plates CrystalEye's tools say are the calling user's, from the quick
 // request "plates.list". With scope "all" (asked only for facility staff, and
-// checked again by the tools) the tools list every plate. Which RockMaker user a
-// person is, is the tools' decision (user name, else the mapping in
-// crystaleye_user_map); this module sends no user of its own. This is how the plate views
+// checked again by the tools) the tools list every plate. Who is staff
+// ("user.current") and which RockMaker user a person is are the tools'
+// decisions; this module sends no user or role of its own. This is how the plate views
 // find a plate: the browser names a barcode, never a RockMaker plate ID, and
 // only a plate in the caller's own list is ever read.
 //
@@ -16,10 +16,11 @@ const { unexpected, quick, sameUser } = require('./nucleoRead');
 const SCOPES = ['mine', 'all'];
 const KEEP_MS = 5 * 60 * 1000;
 const RECHECK_MS = 30 * 1000; // a plate not in a list older than this: read again
-const MAX_USERS = 100;
+const STAFF_MS = 30 * 1000; // a role change shows within this time
+const MAX_KEPT = 200;
 
 module.exports = function buildOwnPlates(coreApi, now = Date.now) {
-  const kept = new Map(); // username + scope -> { at, answer: Promise }
+  const kept = new Map(); // username + what -> { at, answer: Promise }
 
   async function readList(user, scope) {
     await sameUser(coreApi, user);
@@ -40,23 +41,35 @@ module.exports = function buildOwnPlates(coreApi, now = Date.now) {
     return { byBarcode, readAt: result.read_at || null, problem };
   }
 
-  // -> { byBarcode, readAt, at }. maxAge: how old a kept answer may be.
-  async function list(user, maxAge = KEEP_MS, scope = 'mine') {
-    if (!SCOPES.includes(scope)) throw new Error(`Unknown scope ${scope}`);
-    const name = `${user.username}\u0000${scope}`;
+  // The kept answer of read() under this name, if not older than maxAge.
+  // -> { at, answer }
+  function keep(name, maxAge, read) {
     let entry = kept.get(name);
     if (!entry || now() - entry.at >= maxAge) {
       for (const [key, other] of kept) {
         if (now() - other.at >= KEEP_MS) kept.delete(key);
       }
-      if (kept.size >= MAX_USERS) kept.delete(kept.keys().next().value);
+      if (kept.size >= MAX_KEPT) kept.delete(kept.keys().next().value);
       entry = { at: now() };
-      entry.answer = readList(user, scope);
+      entry.answer = read();
       kept.set(name, entry);
       // A failed read is not kept.
       entry.answer.catch(() => { if (kept.get(name) === entry) kept.delete(name); });
     }
+    return entry;
+  }
+
+  // -> { byBarcode, readAt, at }. maxAge: how old a kept answer may be.
+  async function list(user, maxAge = KEEP_MS, scope = 'mine') {
+    if (!SCOPES.includes(scope)) throw new Error(`Unknown scope ${scope}`);
+    const entry = keep(`${user.username}\u0000${scope}`, maxAge, () => readList(user, scope));
     return { ...(await entry.answer), at: entry.at };
+  }
+
+  // Whether the tools count the user as facility staff.
+  async function isStaff(user, maxAge = STAFF_MS) {
+    const who = await keep(`${user.username}\u0000who`, maxAge, () => sameUser(coreApi, user)).answer;
+    return who.staff === true;
   }
 
   // The user's plate that a link means, or null. A link that knows RockMaker's
@@ -77,5 +90,5 @@ module.exports = function buildOwnPlates(coreApi, now = Date.now) {
     return match(await list(user, RECHECK_MS, scope), link);
   }
 
-  return { list, match, find, KEEP_MS };
+  return { list, match, find, isStaff, KEEP_MS, STAFF_MS };
 };

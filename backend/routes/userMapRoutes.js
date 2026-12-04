@@ -1,51 +1,60 @@
-// Which RockMaker user each MFF user is (crystaleye_user_map), for the people
-// whose names differ. Only administrators change it. The tools behind Nucleo read
-// the table themselves; the browser never sends a RockMaker user with a request.
+// Which RockMaker user each MFF user is, for the people whose names differ. The
+// mapping, its rules and who may see or change it are CrystalEye's tools'
+// business, behind Nucleo ("usermap.list", "usermap.set"); this file passes the
+// request on and adds the MFF users' names, which only core knows. The routes
+// keep core's administrator gate in front, as the Setup tab does.
 const express = require('express');
+const { unexpected, quick, refused, handling } = require('../services/nucleoRead');
 
 const EDITORS = ['developer', 'administrator'];
-const MAX_NAME = 255;
-// No control characters, no leading or trailing spaces.
-// eslint-disable-next-line no-control-regex
-const NAME = /^[^\u0000-\u001f\u007f]+$/;
 
 module.exports = function buildRouter(coreApi) {
   const router = express.Router();
   const guard = [coreApi.authenticateToken, coreApi.checkRole(EDITORS)];
 
-  // GET /api/crystaleye/user-map -> every MFF user and the RockMaker user set for
-  // them, if any.
-  router.get('/user-map', ...guard, async (req, res) => {
-    try {
-      const users = await coreApi.listUsers();
-      const rows = await coreApi.pool.query(`SELECT mff_username, rockmaker_user, set_by, DATE_FORMAT(set_at, '%Y-%m-%dT%H:%i:%sZ') AS set_at
-         FROM crystaleye_user_map`);
-      const mapped = new Map(rows.map(r => [r.mff_username, r]));
-      res.json({
-        users: users
-          // People who can sign in; a disabled one stays while it has a row.
-          .filter(u => u.account_type !== 'no_login' && !u.registration_pending
-            && (u.status !== 'inactive' || mapped.has(u.username)))
-          .map(u => {
-            const row = mapped.get(u.username);
-            return {
-              username: u.username,
-              name: [u.first_name, u.last_name].filter(Boolean).join(' '),
-              rockmakerUser: row ? row.rockmaker_user : '',
-              setBy: row ? row.set_by : null,
-              setAt: row ? row.set_at : null
-            };
-          })
-      });
-    } catch (err) {
-      console.error('crystaleye: Failed to read the user map:', err);
-      res.status(500).json({ error: 'Failed to read the user map' });
-    }
+  // "usermap.list" -> MFF user name -> its row, for the rows that name someone
+  // (a link taken away stays as a row with "").
+  async function readMap(user) {
+    const result = await quick(coreApi, 'usermap.list', {}, user);
+    if (!Array.isArray(result.users)) throw unexpected();
+    return new Map(result.users.filter(r => r.rockmaker_user).map(r => [r.mff_username, r]));
+  }
+
+  const shown = row => ({
+    rockmakerUser: row ? row.rockmaker_user : '',
+    setBy: row ? row.set_by : null,
+    setAt: row ? row.set_at : null
   });
 
+  const route = (failure, handler) => [...guard, handling(failure, async (req, res) => {
+    try {
+      await handler(req, res);
+    } catch (err) {
+      if (!refused(res, err)) throw err;
+    }
+  })];
+
+  // GET /api/crystaleye/user-map -> every MFF user and the RockMaker user set for
+  // them, if any.
+  router.get('/user-map', ...route('Failed to read the user map', async (req, res) => {
+    const mapped = await readMap(req.user);
+    const users = await coreApi.listUsers();
+    res.json({
+      users: users
+        // People who can sign in; a disabled one stays while it has a row.
+        .filter(u => u.account_type !== 'no_login' && !u.registration_pending
+          && (u.status !== 'inactive' || mapped.has(u.username)))
+        .map(u => ({
+          username: u.username,
+          name: [u.first_name, u.last_name].filter(Boolean).join(' '),
+          ...shown(mapped.get(u.username))
+        }))
+    });
+  }));
+
   // PUT /api/crystaleye/user-map { username, rockmakerUser } - an empty
-  // rockmakerUser removes the row (the person is then matched by name only).
-  router.put('/user-map', ...guard, async (req, res) => {
+  // rockmakerUser takes the link away.
+  router.put('/user-map', ...route('Failed to save the user map', async (req, res) => {
     const body = req.body || {};
     if (typeof body.username !== 'string' || body.username === '') {
       return res.status(400).json({ error: 'username is required' });
@@ -53,35 +62,24 @@ module.exports = function buildRouter(coreApi) {
     if (typeof body.rockmakerUser !== 'string') {
       return res.status(400).json({ error: 'rockmakerUser is required' });
     }
-    const rockmakerUser = body.rockmakerUser.trim();
-    if (rockmakerUser !== '' && (rockmakerUser.length > MAX_NAME || !NAME.test(rockmakerUser))) {
-      return res.status(400).json({ error: 'That is not a RockMaker user name' });
+    const users = await coreApi.listUsers();
+    if (!users.some(u => u.username === body.username)) {
+      return res.status(404).json({ error: 'No such MFF user' });
     }
-    try {
-      const users = await coreApi.listUsers();
-      if (!users.some(u => u.username === body.username)) {
-        return res.status(404).json({ error: 'No such MFF user' });
+    const saved = await quick(coreApi, 'usermap.set',
+      { mff_username: body.username, rockmaker_user: body.rockmakerUser.trim() }, req.user);
+    if (typeof saved.rockmaker_user !== 'string') throw unexpected();
+    // Who and when come from the list; the save stands if that read fails.
+    let row = null;
+    if (saved.rockmaker_user !== '') {
+      try {
+        row = (await readMap(req.user)).get(body.username) || null;
+      } catch (err) {
+        console.warn('crystaleye: user map saved, but not read back:', err.message);
       }
-      if (rockmakerUser === '') {
-        await coreApi.pool.query('DELETE FROM crystaleye_user_map WHERE mff_username = ?', [body.username]);
-      } else {
-        await coreApi.pool.query(
-          `INSERT INTO crystaleye_user_map (mff_username, rockmaker_user, set_by, set_at) VALUES (?, ?, ?, UTC_TIMESTAMP())
-           ON DUPLICATE KEY UPDATE rockmaker_user = VALUES(rockmaker_user), set_by = VALUES(set_by), set_at = VALUES(set_at)`,
-          [body.username, rockmakerUser, req.user.username]
-        );
-      }
-      res.json({
-        username: body.username,
-        rockmakerUser,
-        setBy: rockmakerUser === '' ? null : req.user.username,
-        setAt: rockmakerUser === '' ? null : new Date().toISOString().slice(0, 19) + 'Z'
-      });
-    } catch (err) {
-      console.error('crystaleye: Failed to save the user map:', err);
-      res.status(500).json({ error: 'Failed to save the user map' });
     }
-  });
+    res.json({ username: body.username, ...shown(row), rockmakerUser: saved.rockmaker_user });
+  }));
 
   return router;
 };
