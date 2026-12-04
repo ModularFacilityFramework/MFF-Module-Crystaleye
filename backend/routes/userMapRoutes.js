@@ -12,6 +12,10 @@ module.exports = function buildRouter(coreApi) {
   const router = express.Router();
   const guard = [coreApi.authenticateToken, coreApi.checkRole(EDITORS)];
 
+  // Asked by the Setup tab, which shows this page to exactly those the routes
+  // below accept.
+  router.get('/user-map/can-edit', ...guard, (req, res) => res.json({ canEdit: true }));
+
   // "usermap.list" -> MFF user name -> its row, for the rows that name someone
   // (a link taken away stays as a row with "").
   async function readMap(user) {

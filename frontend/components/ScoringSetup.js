@@ -82,8 +82,10 @@ function ScoringSetup({ coreApi }) {
 
   const savedAt = data.saved ? data.saved.at : null;
   const saved = toForm(data.setup, data.builtIn);
-  const form = draft ? draft.setup : saved;
-  const stale = !!draft && draft.basedOn !== savedAt;
+  // Whoever may not save sees the saved setup, read-only (never an old draft).
+  const may = data.mayChange !== false;
+  const form = draft && may ? draft.setup : saved;
+  const stale = may && !!draft && draft.basedOn !== savedAt;
   const found = problems(form);
 
   const edit = next => {
@@ -133,7 +135,7 @@ function ScoringSetup({ coreApi }) {
       value: level => savedLevel(level).description,
       show: level => (
         <input
-          className={own.description} type="text" maxLength={MAX_DESCRIPTION} aria-label={`Description of score ${level}`}
+          className={own.description} type="text" maxLength={MAX_DESCRIPTION} aria-label={`Description of score ${level}`} disabled={!may}
           value={form.levels[level].description} onChange={e => editLevel(level, { description: e.target.value })}
         />
       )
@@ -148,12 +150,12 @@ function ScoringSetup({ coreApi }) {
         return (
           <span className={own.colour}>
             <input
-              type="color" aria-label={`Pick the colour of score ${level}`}
+              type="color" aria-label={`Pick the colour of score ${level}`} disabled={!may}
               value={COLOUR.test(colour) ? colour.toLowerCase() : '#ffffff'}
               onChange={e => editLevel(level, { colour: e.target.value })}
             />
             <input
-              className={own.hex} type="text" maxLength={7} aria-label={`Colour of score ${level}`}
+              className={own.hex} type="text" maxLength={7} aria-label={`Colour of score ${level}`} disabled={!may}
               value={colour} onChange={e => editLevel(level, { colour: e.target.value })}
             />
           </span>
@@ -183,7 +185,7 @@ function ScoringSetup({ coreApi }) {
             <span className={own.choices} role="radiogroup" aria-label={`${model.label} ${name} counts as`}>
               <label>
                 <input
-                  type="radio" name={group} checked={!mapping}
+                  type="radio" name={group} checked={!mapping} disabled={!may}
                   onChange={() => editMapping(model.groupId, name, null)}
                 />
                 Ignored
@@ -191,7 +193,7 @@ function ScoringSetup({ coreApi }) {
               {SCORES.map(level => (
                 <label key={level} title={form.levels[level].description}>
                   <input
-                    type="radio" name={group} aria-label={`${name} counts as ${level}`}
+                    type="radio" name={group} aria-label={`${name} counts as ${level}`} disabled={!may}
                     checked={!!mapping && mapping.level === level}
                     onChange={() => editMapping(model.groupId, name, level, mapping ? mapping.scaled : true)}
                   />
@@ -212,7 +214,7 @@ function ScoringSetup({ coreApi }) {
           const mapping = findMapping(form.mappings, model.groupId, name);
           return (
             <input
-              type="checkbox" aria-label={`${name} is scaled`} disabled={!mapping}
+              type="checkbox" aria-label={`${name} is scaled`} disabled={!may || !mapping}
               checked={!!mapping && mapping.scaled}
               onChange={e => editMapping(model.groupId, name, mapping.level, e.target.checked)}
             />
@@ -273,7 +275,7 @@ function ScoringSetup({ coreApi }) {
       <label className={styles.tick}>
         Drops whose value is below
         <input
-          className={own.threshold} type="text" inputMode="decimal" aria-label="Colour threshold"
+          className={own.threshold} type="text" inputMode="decimal" aria-label="Colour threshold" disabled={!may}
           value={form.threshold} onChange={e => edit({ ...form, threshold: e.target.value })}
         />
         (0 to 9) stay uncoloured.
@@ -286,19 +288,23 @@ function ScoringSetup({ coreApi }) {
       </p>
       {data.models.filter(m => m.groupId > 0).map(mappingTable)}
 
-      {found.length > 0 && <ul className={styles.error}>{found.map(line => <li key={line}>{line}</li>)}</ul>}
+      {may && found.length > 0 && <ul className={styles.error}>{found.map(line => <li key={line}>{line}</li>)}</ul>}
       <div className={own.buttons}>
-        <button type="button" className={own.primary} onClick={save} disabled={saving || !draft || stale || found.length > 0 || data.mayChange === false}>
-          {saving ? 'Saving...' : 'Save'}
-        </button>
-        <button type="button" onClick={() => { resetDraft(); setOutcome(null); }} disabled={saving || !draft}>
-          Discard changes
-        </button>
-        <button type="button" onClick={() => edit(toForm(data.builtIn, data.builtIn))} disabled={saving}>
-          Use the built-in values
-        </button>
-        {draft && <span className={styles.note}>Unsaved changes</span>}
-        {data.mayChange === false && <span className={styles.note}>You may not change the scoring setup.</span>}
+        {may && (
+          <>
+            <button type="button" className={own.primary} onClick={save} disabled={saving || !draft || stale || found.length > 0}>
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+            <button type="button" onClick={() => { resetDraft(); setOutcome(null); }} disabled={saving || !draft}>
+              Discard changes
+            </button>
+            <button type="button" onClick={() => edit(toForm(data.builtIn, data.builtIn))} disabled={saving}>
+              Use the built-in values
+            </button>
+            {draft && <span className={styles.note}>Unsaved changes</span>}
+          </>
+        )}
+        {!may && <span className={styles.note}>You may not change the scoring setup.</span>}
         {outcome && (
           <span role="status" className={outcome.failed ? styles.error : own.saved}>{outcome.text}</span>
         )}
