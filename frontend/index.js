@@ -23,9 +23,18 @@
 // gets dropped; update the value once core actually implements and
 // publishes real position numbers.
 import Dashboard from './components/Dashboard';
+import HeatLegend from './components/screen/HeatLegend';
+import PlateMapWidget from './components/screen/PlateMapWidget';
 import manifest from '../module.manifest.json';
 
 export function register(coreApi) {
+  // The custom widgets of CrystalEye's generated screens (core v0.1.280 or
+  // later; an older core has no screens).
+  if (coreApi.screens) {
+    coreApi.screens.registerWidget(manifest.id, 'PlateMapWidget', PlateMapWidget);
+    coreApi.screens.registerWidget(manifest.id, 'HeatLegend', HeatLegend);
+  }
+
   coreApi.registerDashboardTab(manifest.id, {
     key: manifest.id,
     label: manifest.label,
