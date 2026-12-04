@@ -1,11 +1,12 @@
 {
   "id": "crystaleye",
   "label": "CrystalEye",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "tablePrefix": "crystaleye_",
   "mountPath": "/crystaleye",
   "backendEntry": "backend/index.js",
   "frontendEntry": "frontend/index.js",
+  "parent": "mx",
   "requires": [
     "science"
   ],

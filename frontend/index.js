@@ -45,11 +45,8 @@ export function register(coreApi) {
     component: () => <Dashboard coreApi={coreApi} />,
     icon: 'CE',
     focus: true,
-    viewer: true,
-    // Indents this left-menu entry directly below the MX module's one (core
-    // v0.1.239). Only the menu changes. Core shows an ordinary entry when MX has
-    // none for this user, and an older core ignores the option, so the module
-    // does not require mx.
-    underModule: 'mx'
+    viewer: true
+    // No underModule: "parent": "mx" in module.manifest.json (core v0.1.283)
+    // puts this module's entries inside MX's page and under MX in the menu.
   });
 }
