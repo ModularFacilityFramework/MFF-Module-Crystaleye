@@ -25,7 +25,8 @@ module.exports = function buildRouter(coreApi) {
       }
       res.json({ pages: KNOWN_PAGES, roles, access });
     } catch (err) {
-      res.status(500).json({ error: 'Failed to fetch page access', message: err.message });
+      console.error('crystaleye: Failed to fetch page access:', err);
+      res.status(500).json({ error: 'Failed to fetch page access' });
     } finally {
       conn.release();
     }
@@ -56,7 +57,8 @@ module.exports = function buildRouter(coreApi) {
       res.json({ success: true });
     } catch (err) {
       await conn.rollback();
-      res.status(500).json({ error: 'Failed to update page access', message: err.message });
+      console.error('crystaleye: Failed to update page access:', err);
+      res.status(500).json({ error: 'Failed to update page access' });
     } finally {
       conn.release();
     }

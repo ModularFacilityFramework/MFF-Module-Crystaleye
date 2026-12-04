@@ -16,6 +16,7 @@ const { BARCODE, toId, listLinks } = require('../services/plateLinks');
 const { ReadFailed, unexpected, quick, handling } = require('../services/nucleoRead');
 const buildOwnPlates = require('../services/ownPlates');
 const view = require('../services/plateData');
+const { requireTab } = require('../services/pageAccess');
 
 module.exports = function buildRouter(coreApi) {
   const router = express.Router();
@@ -84,7 +85,8 @@ module.exports = function buildRouter(coreApi) {
     return own;
   }
 
-  const route = (failure, handler) => [coreApi.authenticateToken, handling(failure, handler)];
+  // Every route here belongs to the Plates tab ("overview" in Page Access).
+  const route = (failure, handler) => [coreApi.authenticateToken, requireTab(coreApi, 'overview'), handling(failure, handler)];
   const read = (request, args, user) => quick(coreApi, request, args, user);
 
   // GET /api/crystaleye/plates?projectId=N[&reload=1] - the project's plates.

@@ -121,8 +121,8 @@ CREATE TABLE IF NOT EXISTS crystaleye_setup (
 
 -- Backs PageAccessTab.js / pageAccessRoutes.js: which roles can see which of
 -- this module's own tabs. A row's presence means that role has access to
--- that page_key - no row for a page means nobody but staff (who bypass this
--- check entirely via checkRole in pageAccessRoutes.js) can see it.
+-- that page_key - no row for a page means facility staff only
+-- (backend/services/pageAccess.js enforces it).
 CREATE TABLE IF NOT EXISTS crystaleye_page_access (
   page_key VARCHAR(100) NOT NULL,
   role VARCHAR(50) NOT NULL,

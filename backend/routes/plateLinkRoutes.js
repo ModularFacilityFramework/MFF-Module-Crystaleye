@@ -7,8 +7,8 @@ const { setupData, folderContents } = require('../services/plateSetup');
 const buildFromMx = require('../services/fromMx');
 const { syncPlateItems } = require('../services/projectItems');
 const { ReadFailed } = require('../services/nucleoRead');
+const { STAFF } = require('../services/pageAccess');
 
-const STAFF = ['developer', 'administrator', 'facility_manager', 'facility_staff'];
 const MAX_SETUP_PLATES = 500;
 const MAX_REQUEST_PLATES = 100;
 const MAX_FOLDER_PLATES = 5000;
@@ -29,7 +29,8 @@ module.exports = function buildRouter(coreApi) {
         console.warn(`crystaleye: ${failure} (${err.reason}): ${err.message}`);
         return res.status(err.status).json({ error: err.message, reason: err.reason });
       }
-      res.status(500).json({ error: failure, message: err.message });
+      console.error(`crystaleye: ${failure}:`, err);
+      res.status(500).json({ error: failure });
     }
   };
 
