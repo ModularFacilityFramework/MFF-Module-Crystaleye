@@ -1,6 +1,6 @@
 // What the setup screen's "Plate links" page shows: RockMaker's project folders
 // and plates, read live (CrystalEye's quick request "links.plates": the calling
-// user's own plates, every plate for the CrystalEye developer), every plate that
+// user's own plates, every plate for those the tools count as staff), every plate that
 // has a project, and the projects the user can see. When RockMaker cannot be
 // read, the linked plates are still listed, so that links can be removed.
 const { listLinks, folderRef } = require('./plateLinks');
@@ -42,7 +42,7 @@ async function readRockMaker(coreApi, user) {
     // A plate without a barcode cannot be linked.
     plates: result.plates.filter(p => typeof p.barcode === 'string' && p.barcode !== ''),
     readAt: result.read_at || null,
-    seesAll: !!who.developer
+    seesAll: who.staff === true // the tools' rule for who is facility staff
   };
 }
 

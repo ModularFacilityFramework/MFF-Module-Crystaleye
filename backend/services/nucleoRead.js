@@ -41,7 +41,7 @@ async function quick(coreApi, request, args, user) {
 // The tools decide whose plates to give from the account a request runs as, so
 // before plates are read "user.current" is asked, and nothing is read when it
 // names anyone but the calling user (a shared lookup account would otherwise
-// show one account's plates to everyone). -> { user, developer }
+// show one account's plates to everyone). -> { user, staff, ... }
 async function sameUser(coreApi, user) {
   const who = await quick(coreApi, 'user.current', {}, user);
   if (who.user !== user.username) {
