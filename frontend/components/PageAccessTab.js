@@ -19,9 +19,9 @@ const useUnsortedRows = rows => ({ rows });
 const PlainHeader = ({ table, column, label, ...props }) => <th {...props} />;
 
 function PageAccessTab({ coreApi }) {
-  const { api, useAuth, useRoles } = coreApi;
-  const { userData } = useAuth();
-  const { canManageUsers } = useRoles(userData);
+  const { api } = coreApi;
+  // The server's answer to "may I save?"; null until it is known.
+  const [canSave, setCanSave] = useState(null);
   const [pages, setPages] = useState([]);
   const [roles, setRoles] = useState([]);
   const [savedAccess, setSavedAccess] = useState({});
@@ -40,9 +40,14 @@ function PageAccessTab({ coreApi }) {
       .finally(() => setLoading(false));
   }, [api]);
 
+  useEffect(() => {
+    api.get('/crystaleye/page-access/can-save').then(() => setCanSave(true)).catch(() => setCanSave(false));
+  }, [api]);
+
   // Draft wins over the server copy; entries for pages or roles that no
   // longer exist are dropped so a stale draft never errors.
-  const hasDraft = canManageUsers && draft !== null && typeof draft === 'object';
+  // Only for someone who may save: nobody else sees an old unsaved edit.
+  const hasDraft = canSave && draft !== null && typeof draft === 'object';
   const access = {};
   for (const page of pages) {
     const source = hasDraft && Array.isArray(draft[page.key]) ? draft[page.key] : (savedAccess[page.key] || []);
@@ -61,7 +66,7 @@ function PageAccessTab({ coreApi }) {
   const SortHeader = (coreApi.useSortedRows && coreApi.ui && coreApi.ui.SortHeader) || PlainHeader;
 
   function toggleRole(pageKey, role) {
-    if (!canManageUsers) return;
+    if (!canSave) return;
     setSaved(false);
     const current = access[pageKey] || [];
     const next = current.includes(role) ? current.filter(r => r !== role) : [...current, role];
@@ -77,12 +82,12 @@ function PageAccessTab({ coreApi }) {
       .finally(() => setSaving(false));
   }
 
-  if (loading) return <div style={loadingStyle}>Loading...</div>;
+  if (loading || canSave === null) return <div style={loadingStyle}>Loading...</div>;
   if (error) return <div style={errorStyle}>{error}</div>;
 
   return (
     <div>
-      {!canManageUsers && <p style={hintStyle}>Read-only - only staff-level users in this module can change page access.</p>}
+      {!canSave && <p style={hintStyle}>Read-only - you cannot change page access.</p>}
       <div style={wrapperStyle}>
         <table style={tableStyle}>
           <thead style={theadStyle}>
@@ -97,7 +102,7 @@ function PageAccessTab({ coreApi }) {
                 <td style={tdStyle}>{page.label}</td>
                 {roles.map(role => (
                   <td key={role} style={tdStyle}>
-                    <input type="checkbox" checked={(access[page.key] || []).includes(role)} disabled={!canManageUsers} onChange={() => toggleRole(page.key, role)} />
+                    <input type="checkbox" checked={(access[page.key] || []).includes(role)} disabled={!canSave} onChange={() => toggleRole(page.key, role)} />
                   </td>
                 ))}
               </tr>
@@ -105,7 +110,7 @@ function PageAccessTab({ coreApi }) {
           </tbody>
         </table>
       </div>
-      {canManageUsers && (
+      {canSave && (
         <div>
           <button style={saveButtonStyle} onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
           {hasDraft && <button style={discardButtonStyle} onClick={resetDraft} disabled={saving}>Discard changes</button>}
