@@ -1,5 +1,5 @@
 // Core's help "?" and field tips (core v0.1.303), for this module's help pages
-// (docs/help/crystaleye/, kept by mff-docs). An older core has neither: no icon
+// (docs/help/crystaleye/, kept by mff-help-documentation). An older core has neither: no icon
 // then, and a tip's label is drawn as it is.
 import React from 'react';
 
