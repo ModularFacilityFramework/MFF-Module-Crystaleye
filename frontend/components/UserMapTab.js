@@ -11,6 +11,7 @@ import usePageState from '../hooks/usePageState';
 import { Tip } from './help';
 import styles from '../styles/PlateViewer.module.css';
 import { errorText } from './plate/shared';
+import useCanWrite from './access';
 
 const COLUMNS = {
   user: { value: u => u.label, type: 'text' },
@@ -28,6 +29,7 @@ const labelOf = u => (u.name ? `${u.name} (${u.username})` : u.username);
 
 function UserMapTab({ coreApi }) {
   const { api } = coreApi;
+  const may = useCanWrite(coreApi, 'rockmaker_users');
   const useRows = coreApi.useSortedRows || unsortedRows;
   const SortHeader = coreApi.ui && coreApi.ui.SortHeader;
   const formatDateTime = coreApi.dates ? coreApi.dates.formatDateTime : () => '';
@@ -53,7 +55,7 @@ function UserMapTab({ coreApi }) {
 
   // A text typed and not saved wins over the saved one; a draft for a user who
   // no longer exists is ignored.
-  const textOf = u => (typeof draft[u.username] === 'string' ? draft[u.username] : u.rockmakerUser);
+  const textOf = u => (may && typeof draft[u.username] === 'string' ? draft[u.username] : u.rockmakerUser);
   const changed = u => textOf(u).trim() !== u.rockmakerUser;
   const edit = (u, text) => setDraft(d => {
     const next = { ...d };
@@ -91,6 +93,7 @@ function UserMapTab({ coreApi }) {
         A person is matched to their RockMaker user by user name first. Fill in a RockMaker user only when the
         two names differ; a person with no match sees no plates.
       </p>
+      {!may && <p className={styles.note}>You can see this page but not change it.</p>}
       {error && <p className={styles.error}>{error}</p>}
       {users !== null && (
         <>
@@ -109,11 +112,11 @@ function UserMapTab({ coreApi }) {
                     <td>{u.label}</td>
                     <td>
                       <input
-                        type="text" value={textOf(u)} maxLength={255} placeholder={u.username}
+                        type="text" value={textOf(u)} maxLength={255} placeholder={u.username} disabled={!may}
                         aria-label={`RockMaker user of ${u.label}`} onChange={e => edit(u, e.target.value)}
                       />
                       {' '}
-                      <button type="button" disabled={!changed(u) || busy !== null} onClick={() => save(u)}>Save</button>
+                      {may && <button type="button" disabled={!changed(u) || busy !== null} onClick={() => save(u)}>Save</button>}
                     </td>
                     <td>{u.setAt ? `${formatDateTime(u.setAt)} ${u.setBy}` : ''}</td>
                   </tr>

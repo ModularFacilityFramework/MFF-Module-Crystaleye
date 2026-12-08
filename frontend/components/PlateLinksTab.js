@@ -13,6 +13,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import usePageState from '../hooks/usePageState';
 import { Tip } from './help';
 import styles from '../styles/PlateLinksTab.module.css';
+import useCanWrite from './access';
 import {
   BARCODE, buildTree, describeSkipped, foldersMatching, matches, plateRow
 } from './plateLinksView';
@@ -103,6 +104,7 @@ function Folder({ id, depth, tree, shown, openFolders, chosen, onToggle, onChoos
 
 function PlateLinksTab({ coreApi }) {
   const { api } = coreApi;
+  const may = useCanWrite(coreApi, 'setup');
   const useRows = coreApi.useSortedRows || unsortedRows;
   const formatDate = coreApi.dates ? coreApi.dates.formatDate : noDate; // dd/MM/yyyy
   const SortHeader = coreApi.ui && coreApi.ui.SortHeader;
@@ -306,7 +308,7 @@ function PlateLinksTab({ coreApi }) {
                   <th>
                     <input
                       type="checkbox" aria-label="Tick all plates shown" checked={allTicked}
-                      disabled={shownRows.length === 0} onChange={e => tickAll(e.target.checked)}
+                      disabled={!may || shownRows.length === 0} onChange={e => tickAll(e.target.checked)}
                     />
                   </th>
                   {PLATE_HEADINGS.map(h => heading(plateTable, h))}
@@ -317,7 +319,7 @@ function PlateLinksTab({ coreApi }) {
                   <tr key={row.barcode}>
                     <td>
                       <input
-                        type="checkbox" aria-label={`Tick plate ${row.barcode}`} checked={selectedSet.has(row.barcode)}
+                        type="checkbox" aria-label={`Tick plate ${row.barcode}`} checked={selectedSet.has(row.barcode)} disabled={!may}
                         onChange={e => tick(row.barcode, e.target.checked)}
                       />
                     </td>
@@ -360,7 +362,7 @@ function PlateLinksTab({ coreApi }) {
                 <tr key={p.id} className={project && project.id === p.id ? styles.chosenRow : undefined}>
                   <td>
                     <input
-                      type="radio" name="crystaleye-setup-project" aria-label={`Choose ${p.number}`}
+                      type="radio" name="crystaleye-setup-project" aria-label={`Choose ${p.number}`} disabled={!may}
                       checked={!!project && project.id === p.id} onChange={() => setSavedProject(p.id)}
                     />
                   </td>
@@ -375,24 +377,30 @@ function PlateLinksTab({ coreApi }) {
         </div>
       </div>
 
-      <p className={styles.note}>
-        {project ? `Chosen project: ${project.number} ${project.title}` : 'No project chosen.'} {tip('project')}
-      </p>
-      <div className={styles.buttons}>
-        <button type="button" onClick={linkFolder} disabled={busy || !project || !folder || folder.total === 0}>
-          Link folder
-        </button>
-        {tip('link-folder')}
-        <button type="button" onClick={linkPlates} disabled={busy || !project || ticked.length === 0}>
-          Link selected plates
-        </button>
-        {tip('link-selected')}
-        <button type="button" className={styles.danger} onClick={unlink} disabled={busy || tickedLinked.length === 0}>
-          Unlink
-        </button>
-        {tip('unlink')}
-        {busy && <span className={styles.loading}>Working...</span>}
-      </div>
+      {may ? (
+        <>
+          <p className={styles.note}>
+            {project ? `Chosen project: ${project.number} ${project.title}` : 'No project chosen.'} {tip('project')}
+          </p>
+          <div className={styles.buttons}>
+            <button type="button" onClick={linkFolder} disabled={busy || !project || !folder || folder.total === 0}>
+              Link folder
+            </button>
+            {tip('link-folder')}
+            <button type="button" onClick={linkPlates} disabled={busy || !project || ticked.length === 0}>
+              Link selected plates
+            </button>
+            {tip('link-selected')}
+            <button type="button" className={styles.danger} onClick={unlink} disabled={busy || tickedLinked.length === 0}>
+              Unlink
+            </button>
+            {tip('unlink')}
+            {busy && <span className={styles.loading}>Working...</span>}
+          </div>
+        </>
+      ) : (
+        <p className={styles.note}>You can see the plate links but not change them.</p>
+      )}
       {outcome && (
         <div className={outcome.failed ? styles.outcomeFailed : styles.outcome} role="status">
           {outcome.lines.map(line => <div key={line}>{line}</div>)}

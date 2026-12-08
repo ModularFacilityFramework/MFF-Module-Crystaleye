@@ -12,6 +12,7 @@ import { Tip } from './help';
 import styles from '../styles/PlateViewer.module.css';
 import own from '../styles/ScoringSetup.module.css';
 import { SortedTable, dateFormats, errorText } from './plate/shared';
+import useCanWrite from './access';
 
 const SCORES = Array.from({ length: 10 }, (_, i) => i);
 const MAX_DESCRIPTION = 64;
@@ -55,6 +56,7 @@ const findMapping = (mappings, groupId, name) => mappings.find(m => m.group_id =
 
 function ScoringSetup({ coreApi }) {
   const { api } = coreApi;
+  const mayWrite = useCanWrite(coreApi, 'setup'); // core's Access page
   const formats = dateFormats(coreApi);
   const [draft, setDraft, resetDraft] = usePageState(coreApi, 'crystaleye.setup.scoringDraft', null, isDraft);
   const [data, setData] = useState(null);
@@ -83,7 +85,7 @@ function ScoringSetup({ coreApi }) {
   const savedAt = data.saved ? data.saved.at : null;
   const saved = toForm(data.setup, data.builtIn);
   // Whoever may not save sees the saved setup, read-only (never an old draft).
-  const may = data.mayChange !== false;
+  const may = mayWrite && data.mayChange !== false;
   const form = draft && may ? draft.setup : saved;
   const stale = may && !!draft && draft.basedOn !== savedAt;
   const found = problems(form);
