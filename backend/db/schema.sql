@@ -119,16 +119,6 @@ CREATE TABLE IF NOT EXISTS crystaleye_setup (
   CONSTRAINT chk_crystaleye_setup_json CHECK (JSON_VALID(document))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Backs PageAccessTab.js / pageAccessRoutes.js: which roles can see which of
--- this module's own tabs. A row's presence means that role has access to
--- that page_key - no row for a page means facility staff only
--- (backend/services/pageAccess.js enforces it).
-CREATE TABLE IF NOT EXISTS crystaleye_page_access (
-  page_key VARCHAR(100) NOT NULL,
-  role VARCHAR(50) NOT NULL,
-  PRIMARY KEY (page_key, role)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 -- Which RockMaker (Formulatrix) user an MFF user is, for the people whose two
 -- names differ. CrystalEye's tools (Nucleo's account) read and write it
 -- ("usermap.list", "usermap.set"); this module only creates the table. A link

@@ -1,20 +1,14 @@
 // Which RockMaker user each MFF user is, for the people whose names differ. The
 // mapping, its rules and who may see or change it are CrystalEye's tools'
 // business, behind Nucleo ("usermap.list", "usermap.set"); this file passes the
-// request on and adds the MFF users' names, which only core knows. The routes
-// keep core's administrator gate in front, as the Setup tab does.
+// request on and adds the MFF users' names, which only core knows. Who gets the
+// page is set on core's Access page ("rockmaker_users").
 const express = require('express');
 const { unexpected, quick, refused, handling } = require('../services/nucleoRead');
 
-const EDITORS = ['developer', 'administrator'];
-
 module.exports = function buildRouter(coreApi) {
   const router = express.Router();
-  const guard = [coreApi.authenticateToken, coreApi.checkRole(EDITORS)];
-
-  // Asked by the Setup tab, which shows this page to exactly those the routes
-  // below accept.
-  router.get('/user-map/can-edit', ...guard, (req, res) => res.json({ canEdit: true }));
+  const guard = [coreApi.authenticateToken, coreApi.requirePage('rockmaker_users')];
 
   // "usermap.list" -> MFF user name -> its row, for the rows that name someone
   // (a link taken away stays as a row with "").

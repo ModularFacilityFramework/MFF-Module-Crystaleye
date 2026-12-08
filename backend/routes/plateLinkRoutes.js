@@ -7,7 +7,6 @@ const { setupData, folderContents } = require('../services/plateSetup');
 const buildFromMx = require('../services/fromMx');
 const { syncPlateItems } = require('../services/projectItems');
 const { ReadFailed } = require('../services/nucleoRead');
-const { STAFF } = require('../services/pageAccess');
 
 const MAX_SETUP_PLATES = 500;
 const MAX_REQUEST_PLATES = 100;
@@ -17,7 +16,7 @@ const MAX_INLINE_ITEM_CHANGES = 100;
 
 module.exports = function buildRouter(coreApi) {
   const router = express.Router();
-  const staff = [coreApi.authenticateToken, coreApi.checkRole(STAFF)];
+  const setupPage = [coreApi.authenticateToken, coreApi.requirePage('setup')];
 
   const fromMx = buildFromMx(coreApi); // mx decides who may fulfil a request
 
@@ -92,13 +91,13 @@ module.exports = function buildRouter(coreApi) {
 
   // GET /api/crystaleye/setup/plate-links - everything the setup screen's
   // "Plate links" page shows: folders, plates with their links, projects.
-  router.get('/setup/plate-links', ...staff, route('Failed to fetch the plate list', async (req, res) => {
+  router.get('/setup/plate-links', ...setupPage, route('Failed to fetch the plate list', async (req, res) => {
     if (await noProjects(res)) return;
     res.json(await setupData(coreApi, req.user));
   }));
 
   // GET /api/crystaleye/plate-links?projectId=&source= - every active link
-  router.get('/plate-links', ...staff, route('Failed to fetch plate links', async (req, res) => {
+  router.get('/plate-links', ...setupPage, route('Failed to fetch plate links', async (req, res) => {
     const filters = {};
     if (req.query.projectId !== undefined) {
       filters.projectId = links.toId(req.query.projectId);
@@ -117,7 +116,7 @@ module.exports = function buildRouter(coreApi) {
   //   { projectId, source: 'folder'|'plate', folder: { id, path } (for 'folder'),
   //     plates: [{ barcode, rockmakerPlateId? }] }
   // folder.id is the RockMaker TreeNode.ID, folder.path its readable path.
-  router.post('/plate-links', ...staff, route('Failed to link plates', async (req, res) => {
+  router.post('/plate-links', ...setupPage, route('Failed to link plates', async (req, res) => {
     const body = req.body || {};
     const projectId = links.toId(body.projectId);
     if (projectId === null) return res.status(400).json({ error: 'projectId is required' });
@@ -144,7 +143,7 @@ module.exports = function buildRouter(coreApi) {
   // POST /api/crystaleye/plate-links/folder { projectId, folderId }
   // Links every plate RockMaker lists for the caller, read now, in the folder
   // and below it. Plates linked one by one or by an mx request keep their project.
-  router.post('/plate-links/folder', ...staff, route('Failed to link the folder', async (req, res) => {
+  router.post('/plate-links/folder', ...setupPage, route('Failed to link the folder', async (req, res) => {
     const body = req.body || {};
     const projectId = links.toId(body.projectId);
     if (projectId === null) return res.status(400).json({ error: 'projectId is required' });
@@ -172,7 +171,7 @@ module.exports = function buildRouter(coreApi) {
 
   // POST /api/crystaleye/plate-links/unlink { barcodes } - each needs write
   // access to the project that plate is in.
-  router.post('/plate-links/unlink', ...staff, route('Failed to unlink the plates', async (req, res) => {
+  router.post('/plate-links/unlink', ...setupPage, route('Failed to unlink the plates', async (req, res) => {
     const barcodes = (req.body || {}).barcodes;
     if (!Array.isArray(barcodes) || barcodes.length === 0 || barcodes.length > MAX_SETUP_PLATES
         || !barcodes.every(barcode => typeof barcode === 'string' && links.BARCODE.test(barcode))) {
@@ -201,7 +200,7 @@ module.exports = function buildRouter(coreApi) {
 
   // DELETE /api/crystaleye/plate-links/:barcode - needs write access to the
   // project the plate is in.
-  router.delete('/plate-links/:barcode', ...staff, route('Failed to unlink the plate', async (req, res) => {
+  router.delete('/plate-links/:barcode', ...setupPage, route('Failed to unlink the plate', async (req, res) => {
     const link = links.BARCODE.test(req.params.barcode)
       ? await links.findLink(coreApi.pool, req.params.barcode)
       : null;

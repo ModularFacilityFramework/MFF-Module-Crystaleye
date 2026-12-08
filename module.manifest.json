@@ -1,7 +1,7 @@
 {
   "id": "crystaleye",
   "label": "CrystalEye",
-  "version": "0.1.41",
+  "version": "0.1.42",
   "tablePrefix": "crystaleye_",
   "mountPath": "/crystaleye",
   "backendEntry": "backend/index.js",
@@ -9,6 +9,21 @@
   "parent": "mx",
   "requires": [
     "science"
+  ],
+  "pages": [
+    {
+      "key": "plates",
+      "label": "Plates",
+      "openByDefault": true
+    },
+    {
+      "key": "setup",
+      "label": "Setup"
+    },
+    {
+      "key": "rockmaker_users",
+      "label": "RockMaker users"
+    }
   ],
   "nucleoQuick": [
     {

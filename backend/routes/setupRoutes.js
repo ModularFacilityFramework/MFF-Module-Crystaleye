@@ -4,7 +4,6 @@
 // this file only passes the request on and renames the fields for the screen.
 const express = require('express');
 const { unexpected, quick, refused, handling } = require('../services/nucleoRead');
-const { STAFF, requireTab } = require('../services/pageAccess');
 
 // "setup.saved" -> the shape the screen reads.
 function toScreen(result) {
@@ -25,15 +24,14 @@ module.exports = function buildRouter(coreApi) {
   const router = express.Router();
 
   // GET /api/crystaleye/view/setup - the setup in force.
-  router.get('/view/setup', coreApi.authenticateToken, requireTab(coreApi, 'overview'), handling('Failed to read the scoring setup', async (req, res) => {
+  router.get('/view/setup', coreApi.authenticateToken, coreApi.requirePage(['plates', 'setup']), handling('Failed to read the scoring setup', async (req, res) => {
     res.json(toScreen(await quick(coreApi, 'setup.saved', {}, req.user)));
   }));
 
   // PUT /api/crystaleye/setup/scoring { setup, basedOn } - basedOn: saved.at as
   // it was read, or null when nothing was saved.
-  // Only the Setup tab's users get this far; which of them may save is the
-  // tools' decision.
-  router.put('/setup/scoring', coreApi.authenticateToken, coreApi.checkRole(STAFF), handling('Failed to save the scoring setup', async (req, res) => {
+  // Who of the Setup page's users may save is the tools' decision.
+  router.put('/setup/scoring', coreApi.authenticateToken, coreApi.requirePage('setup'), handling('Failed to save the scoring setup', async (req, res) => {
     const body = req.body || {};
     if (body.basedOn !== null && typeof body.basedOn !== 'string') {
       return res.status(400).json({ error: 'basedOn is required' });

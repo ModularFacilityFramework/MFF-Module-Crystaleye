@@ -1,32 +1,28 @@
-// The "Setup" tab, for facility staff: the desktop window's two setup pages and
-// the RockMaker-user mapping (shown only to those its server routes accept).
+// The "Setup" tab: the desktop window's two setup pages and the RockMaker-user
+// mapping, each for those core's Access page gives its manifest page.
 // The chosen page is kept per user (key crystaleye.setup.page).
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import usePageState from '../hooks/usePageState';
 import { Help } from './help';
 import styles from '../styles/ScoringSetup.module.css';
 import PlateLinksTab from './PlateLinksTab';
 import ScoringSetup from './ScoringSetup';
 import UserMapTab from './UserMapTab';
+import manifest from '../../module.manifest.json';
 
 const PAGES = [
-  { key: 'links', label: 'Plate links', help: 'plate-links', component: PlateLinksTab },
-  { key: 'scoring', label: 'Scoring', help: 'scoring', component: ScoringSetup },
-  { key: 'users', label: 'RockMaker users', help: 'rockmaker-users', component: UserMapTab }
+  { key: 'links', label: 'Plate links', access: 'setup', help: 'plate-links', component: PlateLinksTab },
+  { key: 'scoring', label: 'Scoring', access: 'setup', help: 'scoring', component: ScoringSetup },
+  { key: 'users', label: 'RockMaker users', access: 'rockmaker_users', help: 'rockmaker-users', component: UserMapTab }
 ];
 
 function SetupTab(props) {
   const [saved, setPage] = usePageState(props.coreApi, 'crystaleye.setup.page', 'links', PAGES.map(p => p.key));
-  // The server's answer to "may I use the RockMaker users page?"; null until known.
-  const [mayMap, setMayMap] = useState(null);
-  const { api } = props.coreApi;
-  useEffect(() => {
-    api.get('/crystaleye/user-map/can-edit').then(() => setMayMap(true)).catch(() => setMayMap(false));
-  }, [api]);
-  const pages = PAGES.filter(p => p.key !== 'users' || mayMap);
-  // Do not flash another page while a saved choice is still being checked.
-  if (mayMap === null && saved === 'users') return <p className={styles.loading}>Loading...</p>;
+  const { loading, pages: allowed } = props.coreApi.useModuleAccess(manifest.id);
+  if (loading) return <p className={styles.loading}>Loading...</p>;
+  const pages = PAGES.filter(p => allowed === null || allowed.includes(p.access));
   const page = pages.find(p => p.key === saved) || pages[0];
+  if (!page) return null;
   const Page = page.component;
   return (
     <div>

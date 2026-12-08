@@ -1,4 +1,4 @@
-// The Setup tab's "RockMaker users" page, for administrators: which RockMaker
+// The Setup tab's "RockMaker users" page: which RockMaker
 // (Formulatrix) user an MFF user is, for the people whose two names differ. A
 // person is matched by user name first; a name typed here is used only when no
 // RockMaker user has the MFF user name. CrystalEye's tools read the mapping, so

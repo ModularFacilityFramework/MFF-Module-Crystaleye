@@ -8,21 +8,19 @@
 // "Theme and layout"): no hex colours.
 //
 // Add a new tab here for every real page/section this module grows -
-// PlateViewer is the module's main screen; PageAccessTab gates this module's
-// own tabs by role - keep it as new tabs get added.
-import React, { useEffect, useState } from 'react';
+// PlateViewer is the module's main screen. Who gets which tab is set on core's
+// Access page, for the pages module.manifest.json declares: a new tab needs one.
+import React from 'react';
 import PlateViewer from './PlateViewer';
-import PageAccessTab from './PageAccessTab';
 import SetupTab from './SetupTab';
 import usePageState from '../hooks/usePageState';
 import styles from '../styles/Dashboard.module.css';
+import manifest from '../../module.manifest.json';
 
-// 'setup' and 'page-access' are deliberately not in here - they are staff-only,
-// by the same canManageUsers check that gates editing the access list in
-// PageAccessTab.js, not something the access list itself can grant/revoke.
+// `pages`: the tab shows when the user has any of these of the manifest's pages.
 const TABS = [
-  // The key stays 'overview': saved page access is stored under it.
-  { key: 'overview', label: 'Plates', component: PlateViewer }
+  { key: 'plates', label: 'Plates', pages: ['plates'], component: PlateViewer },
+  { key: 'setup', label: 'Setup', pages: ['setup', 'rockmaker_users'], component: SetupTab }
 ];
 
 // Core's own-page slot (registerMenuPage) is a flex row beside the sidebar: take
@@ -42,14 +40,8 @@ const NO_SELECTION = { ready: false, projectId: null, project: null, canCreate: 
 const loadingStyle = { textAlign: 'center', padding: '20px' };
 
 function Dashboard({ coreApi }) {
-  const { api, useAuth, useRoles } = coreApi;
-  const { userData } = useAuth();
-  const { canManageUsers, roles: userRoles } = useRoles(userData);
-
-  // PageAccessTab.js writes this same config - staff always see every tab
-  // (same as elsewhere in this module), everyone else only sees a tab once
-  // one of their roles has been explicitly granted it there.
-  const [access, setAccess] = useState(null);
+  // pages: the manifest's pages this user has; null when core knows of none.
+  const { loading, pages } = coreApi.useModuleAccess(manifest.id);
   // Selected tab survives leaving the page and reloads, per user. A saved tab
   // that is gone or no longer visible falls back to the first one below.
   // Core's project tabs, the layer at the top of the page. They choose and
@@ -58,22 +50,9 @@ function Dashboard({ coreApi }) {
   const ProjectTabs = coreApi.ui && coreApi.ui.ProjectTabs;
   const [activeTab, setActiveTab] = usePageState(coreApi, 'crystaleye.dashboard.activeTab', null, v => v === null || typeof v === 'string');
 
-  useEffect(() => {
-    api.get('/crystaleye/page-access')
-      .then(res => setAccess(res.data.access))
-      .catch(() => setAccess({}));
-  }, [api]);
+  if (loading) return <div style={loadingStyle}>Loading...</div>;
 
-  if (access === null) return <div style={loadingStyle}>Loading...</div>;
-
-  const visibleTabs = TABS.filter(
-    tab => canManageUsers || (access[tab.key] || []).some(role => userRoles.includes(role))
-  );
-  // Setup is for staff too: the same roles its server routes accept.
-  if (canManageUsers) {
-    visibleTabs.push({ key: 'setup', label: 'Setup', component: SetupTab });
-    visibleTabs.push({ key: 'page-access', label: 'Page Access', component: PageAccessTab });
-  }
+  const visibleTabs = TABS.filter(tab => pages === null || tab.pages.some(page => pages.includes(page)));
 
   const currentTab = visibleTabs.find(t => t.key === activeTab) || visibleTabs[0];
   if (!currentTab) return <div style={loadingStyle}>You don't have access to any tab in this module.</div>;
