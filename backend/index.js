@@ -4,6 +4,7 @@
 const express = require('express');
 const manifest = require('../module.manifest.json');
 const createPool = require('./config/database');
+const followRename = require('./services/userRename');
 const buildPlateRouter = require('./routes/plateRoutes');
 const buildPlateLinkRouter = require('./routes/plateLinkRoutes');
 const buildRockmakerListRouter = require('./routes/rockmakerListRoutes');
@@ -13,6 +14,7 @@ const buildUserMapRouter = require('./routes/userMapRoutes');
 module.exports = function register(coreApi) {
   // This module's own pool replaces core's coreApi.pool for its routes.
   const moduleApi = { ...coreApi, pool: createPool(coreApi.getModuleConfig()) };
+  if (coreApi.onUsernameChange) coreApi.onUsernameChange(followRename(moduleApi.pool));
   const router = express.Router();
   router.use(buildPlateRouter(moduleApi));
   router.use(buildPlateLinkRouter(moduleApi));
