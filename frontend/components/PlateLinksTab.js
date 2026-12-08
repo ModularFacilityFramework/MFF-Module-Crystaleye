@@ -216,17 +216,10 @@ function PlateLinksTab({ coreApi }) {
     setBusy(false);
   }
 
-  const linkFolder = () => {
-    if (!window.confirm(`Link the ${plural(folder.total, 'plate')} in "${folder.path}" to ${project.number}?\n`
-      + 'Plates linked one by one or by an MX request keep their project.')) return;
-    change('Linked', [() => api.post('/crystaleye/plate-links/folder', { projectId: project.id, folderId: folder.id })]);
-  };
+  const linkFolder = () => change('Linked',
+    [() => api.post('/crystaleye/plate-links/folder', { projectId: project.id, folderId: folder.id })]);
 
   const linkPlates = () => {
-    const moving = tickedLinked.filter(plate => plate.link.projectId !== project.id);
-    const fromMx = moving.filter(plate => plate.link.source === 'mx_request').length;
-    if (moving.length > 0 && !window.confirm(`Link ${plural(ticked.length, 'plate')} to ${project.number}?\n`
-      + `${moving.length} of them move from another project${fromMx ? ` (${fromMx} linked by an MX request)` : ''}.`)) return;
     const usable = ticked.filter(plate => BARCODE.test(plate.barcode));
     const unusable = ticked.filter(plate => !BARCODE.test(plate.barcode));
     const requests = chunks(usable).map(part => () => api.post('/crystaleye/plate-links', {
@@ -242,11 +235,8 @@ function PlateLinksTab({ coreApi }) {
     change('Linked', requests);
   };
 
-  const unlink = () => {
-    if (!window.confirm(`Remove the project from ${plural(tickedLinked.length, 'plate')}?`)) return;
-    change('Unlinked', chunks(tickedLinked.map(plate => plate.barcode))
-      .map(part => () => api.post('/crystaleye/plate-links/unlink', { barcodes: part })));
-  };
+  const unlink = () => change('Unlinked', chunks(tickedLinked.map(plate => plate.barcode))
+    .map(part => () => api.post('/crystaleye/plate-links/unlink', { barcodes: part })));
 
   const tip = (tipKey, children) => (
     <Tip coreApi={coreApi} tab="setup" tipKey={tipKey} anchor="plate-links">{children}</Tip>
