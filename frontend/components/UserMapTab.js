@@ -82,7 +82,7 @@ function UserMapTab({ coreApi }) {
   }
 
   const head = (column, label) => (column === 'rockmaker'
-    ? <Tip coreApi={coreApi} tab="setup" tipKey="rockmaker-user" anchor="rockmaker-users">{label}</Tip> : label);
+    ? <Tip coreApi={coreApi} tab="rockmaker_users" tipKey="rockmaker-user" anchor="rockmaker-users">{label}</Tip> : label);
   const heading = ([column, label]) => (SortHeader && table.toggle
     ? <SortHeader key={column} table={table} column={column} label={label}>{head(column, label)}</SortHeader>
     : <th key={column}>{head(column, label)}</th>);
