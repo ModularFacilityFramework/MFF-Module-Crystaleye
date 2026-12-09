@@ -136,7 +136,10 @@ CREATE TABLE IF NOT EXISTS crystaleye_user_map (
 -- crystaleye_mail_state holds one row 'cursor': the completion time (UTC, ISO)
 -- up to which the job has listed inspections; the first run sets it to "now" so
 -- nothing old is sent. The log's unique inspection_id is what stops a repeat:
--- a row is claimed ('sending') before the mail goes out.
+-- a row is claimed ('sending') before the mail goes out. A second row 'test_to'
+-- is the staff's test address: when it is set, every mail goes only to it; when
+-- it is '' mails go to the owners; with no row, the default is the e-mail of the
+-- MFF account of the first active developer.
 CREATE TABLE IF NOT EXISTS crystaleye_mail_state (
   name VARCHAR(32) NOT NULL PRIMARY KEY,
   value VARCHAR(255) NOT NULL,
@@ -150,7 +153,8 @@ CREATE TABLE IF NOT EXISTS crystaleye_mail_log (
   plate_name VARCHAR(255) NOT NULL,
   inspection_at DATETIME NOT NULL,            -- UTC
   image_count INT UNSIGNED NOT NULL,
-  to_email VARCHAR(255) NOT NULL,             -- the owner's address in the Formulatrix database
+  owner_email VARCHAR(255) NOT NULL,          -- the owner's address in the Formulatrix database
+  to_email VARCHAR(255) NOT NULL,             -- who it was sent to: the owner, or the test address
   state ENUM('sending','sent','failed') NOT NULL,
   error VARCHAR(500) NULL,
   attempted_at DATETIME NOT NULL,             -- UTC

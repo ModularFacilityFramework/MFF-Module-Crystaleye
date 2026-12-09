@@ -23,6 +23,7 @@ const FIRST_RUN_MS = 60 * 1000;
 const OVERLAP_MS = 60 * 60 * 1000;
 const LIMIT = 200;
 const CURSOR = 'cursor';
+const TEST_TO = 'test_to';
 // The page of this module that opens CrystalEye's window.
 const LINK = '/crystaleye';
 
@@ -45,10 +46,12 @@ function readRow(row) {
   };
 }
 
-function messageFor(coreApi, inspection) {
+// While the staff test, a first line says whom the mail is really for.
+function messageFor(coreApi, inspection, testing) {
   const plate = inspection.plateName && inspection.plateName !== inspection.barcode
     ? `${inspection.plateName} (barcode ${inspection.barcode})` : `barcode ${inspection.barcode}`;
   return [
+    ...(testing ? [`TEST: without the test address this e-mail would go to ${inspection.email || 'nobody (RockMaker has no address for the owner)'}.`, ''] : []),
     'A new imaging of your plate has been completed.',
     '',
     `Plate: ${plate}`,
@@ -57,6 +60,27 @@ function messageFor(coreApi, inspection) {
     '',
     'Open it in the CrystalEye page of MFF to look at the plate.'
   ].join('\n');
+}
+
+// Where all mail goes while the staff test: { address, isDefault }. address ''
+// means no test, mail goes to the owners. Never set: the e-mail of the MFF
+// account of the first active developer (read from core), or '' when there is none.
+async function testAddress(coreApi, pool) {
+  const rows = await pool.query('SELECT value FROM crystaleye_mail_state WHERE name = ?', [TEST_TO]);
+  if (rows.length) return { address: rows[0].value, isDefault: false };
+  const users = await coreApi.listUsers();
+  const developer = users.filter(u => !u.registration_pending && u.account_type !== 'no_login'
+    && (u.status === undefined || u.status === 'active') && (u.roles || []).includes('developer'))
+    .sort((a, b) => a.id - b.id)[0];
+  return { address: (developer && developer.email) || '', isDefault: true };
+}
+
+async function saveTestAddress(pool, address) {
+  await pool.query(
+    `INSERT INTO crystaleye_mail_state (name, value, updated_at) VALUES (?, ?, UTC_TIMESTAMP())
+     ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = VALUES(updated_at)`,
+    [TEST_TO, address]
+  );
 }
 
 // A real account to ask Nucleo as (core needs one, even for a read that is not
@@ -86,12 +110,13 @@ async function writeCursor(pool, date) {
 }
 
 // Claims the inspection in the log: false when it already has a row.
-async function claim(pool, inspection) {
+async function claim(pool, inspection, recipient) {
   const result = await pool.query(
     `INSERT IGNORE INTO crystaleye_mail_log
-       (inspection_id, plate_barcode, plate_name, inspection_at, image_count, to_email, state, attempted_at)
-     VALUES (?, ?, ?, ?, ?, ?, 'sending', UTC_TIMESTAMP())`,
-    [inspection.id, inspection.barcode, inspection.plateName, mysqlTime(inspection.at), inspection.images, inspection.email]
+       (inspection_id, plate_barcode, plate_name, inspection_at, image_count, owner_email, to_email, state, attempted_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'sending', UTC_TIMESTAMP())`,
+    [inspection.id, inspection.barcode, inspection.plateName, mysqlTime(inspection.at), inspection.images,
+      inspection.email, recipient]
   );
   return result.affectedRows === 1;
 }
@@ -101,19 +126,21 @@ const settle = (pool, inspection, state, error) => pool.query(
   [state, error ? clip(error, 500) : null, inspection.id]
 );
 
-async function send(coreApi, pool, inspection) {
-  if (!(await claim(pool, inspection))) return null;
-  if (!inspection.email) {
+async function send(coreApi, pool, inspection, test) {
+  // While testing, everything goes to the test address, owner or not.
+  const recipient = test.address || inspection.email;
+  if (!(await claim(pool, inspection, recipient))) return null;
+  if (!recipient) {
     await settle(pool, inspection, 'failed', 'RockMaker has no e-mail address for the plate\'s owner');
     return 'failed';
   }
   let outcome;
   try {
     outcome = await coreApi.notify([], {
-      title: `CrystalEye: new imaging of plate ${inspection.plateName || inspection.barcode}`,
-      message: messageFor(coreApi, inspection),
+      title: `${test.address ? `[TEST for ${inspection.email || 'no address'}] ` : ''}CrystalEye: new imaging of plate ${inspection.plateName || inspection.barcode}`,
+      message: messageFor(coreApi, inspection, !!test.address),
       link: LINK,
-      extraTo: [inspection.email]
+      extraTo: [recipient]
     });
   } catch (err) {
     outcome = { ok: false, error: err.message };
@@ -144,8 +171,9 @@ async function runOnce(coreApi, pool, now = new Date()) {
   const inspections = result.inspections.map(readRow).filter(Boolean).sort((a, b) => a.at - b.at);
   let sent = 0;
   let failed = 0;
+  const test = await testAddress(coreApi, pool);
   for (const inspection of inspections) {
-    const state = await send(coreApi, pool, inspection);
+    const state = await send(coreApi, pool, inspection, test);
     if (state === 'sent') sent += 1;
     if (state === 'failed') failed += 1;
   }
@@ -177,4 +205,4 @@ function start(coreApi, pool) {
   return () => { clearTimeout(first); clearInterval(every); };
 }
 
-module.exports = { runOnce, start, readRow, REQUEST };
+module.exports = { runOnce, start, readRow, testAddress, saveTestAddress, REQUEST };
