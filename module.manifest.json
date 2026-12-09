@@ -1,7 +1,7 @@
 {
   "id": "crystaleye",
   "label": "CrystalEye",
-  "version": "0.1.45",
+  "version": "0.1.46",
   "tablePrefix": "crystaleye_",
   "mountPath": "/crystaleye",
   "backendEntry": "backend/index.js",
@@ -26,6 +26,26 @@
       "key": "rockmaker_users",
       "label": "RockMaker users",
       "admin": true
+    }
+  ],
+  "nucleoScreens": [
+    {
+      "app": "crystaleye",
+      "screens": [
+        "mainwindow",
+        "setupwindow",
+        "leftpanel",
+        "platemapview",
+        "wholeplateview",
+        "dropview",
+        "historyview",
+        "dropinfoview",
+        "platelistview",
+        "locationview",
+        "platelinksview",
+        "scoringview"
+      ],
+      "page": "plates"
     }
   ],
   "nucleoQuick": [

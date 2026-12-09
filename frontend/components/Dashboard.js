@@ -7,9 +7,10 @@
 // The tab styles are core's, in variables (docs/MFF-Core_module-ui-guide.md,
 // "Theme and layout"): no hex colours.
 //
-// Add a new tab here for every real page/section this module grows -
-// PlateViewer is the module's main screen. Who gets which tab is set on core's
-// Access page, for the pages module.manifest.json declares: a new tab needs one.
+// The "CrystalEye" tab is CrystalEye's own window, drawn by core from the
+// program's Qt screens (ScreenHost, manifest nucleoScreens). Who gets which tab
+// is set on core's Access page, for the pages module.manifest.json declares: a
+// new tab needs one.
 import React from 'react';
 import PlateViewer from './PlateViewer';
 import SetupTab from './SetupTab';
@@ -19,6 +20,7 @@ import manifest from '../../module.manifest.json';
 
 // `pages`: the tab shows when the user has any of these of the manifest's pages.
 const TABS = [
+  { key: 'screens', label: 'CrystalEye', pages: ['plates'], screen: true },
   { key: 'plates', label: 'Plates', pages: ['plates'], component: PlateViewer },
   { key: 'setup', label: 'Setup', pages: ['setup', 'rockmaker_users'], component: SetupTab }
 ];
@@ -30,6 +32,8 @@ const TABS = [
 // content below the tab row scroll in its own box.
 const rootStyle = { width: '100%', minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' };
 const contentStyle = { flex: 1, minHeight: 0, overflow: 'auto' };
+
+const screenStyle = { flex: 1, minHeight: 0, overflow: 'hidden' };
 
 const noticeStyle = { marginBottom: '8px' };
 
@@ -52,33 +56,51 @@ function Dashboard({ coreApi }) {
 
   if (loading) return <div style={loadingStyle}>Loading...</div>;
 
-  const visibleTabs = TABS.filter(tab => pages === null || tab.pages.some(page => pages.includes(page)));
+  const ScreenHost = coreApi.ui && coreApi.ui.ScreenHost;
+  const visibleTabs = TABS.filter(tab => (!tab.screen || ScreenHost)
+    && (pages === null || tab.pages.some(page => pages.includes(page))));
 
   const currentTab = visibleTabs.find(t => t.key === activeTab) || visibleTabs[0];
   if (!currentTab) return <div style={loadingStyle}>You don't have access to any tab in this module.</div>;
   const ActiveComponent = currentTab.component;
 
+  const tabBar = (
+    <div className={styles.tabBar}>
+      {visibleTabs.map(tab => (
+        <button
+          key={tab.key}
+          type="button"
+          className={tab.key === currentTab.key ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+          onClick={() => setActiveTab(tab.key)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+
   // `selection` goes to every tab: show only what belongs to
   // selection.projectId, and create only when selection.canCreate.
   const renderContent = selection => (
     <>
-      <div className={styles.tabBar}>
-        {visibleTabs.map(tab => (
-          <button
-            key={tab.key}
-            type="button"
-            className={tab.key === currentTab.key ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-            onClick={() => setActiveTab(tab.key)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {tabBar}
       <div style={contentStyle}>
         <ActiveComponent coreApi={coreApi} selection={selection} />
       </div>
     </>
   );
+
+  // The window has its own project and plate choosers: no project tabs above it.
+  if (currentTab.screen) {
+    return (
+      <div style={rootStyle}>
+        {tabBar}
+        <div style={screenStyle}>
+          <ScreenHost module={manifest.id} app="crystaleye" screen="mainwindow" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={rootStyle}>
