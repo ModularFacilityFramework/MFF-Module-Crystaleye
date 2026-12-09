@@ -3,7 +3,7 @@
 // threshold: below it the bar is left uncoloured. The title and the note under
 // it are labels of the screen.
 import React from 'react';
-import styles from '../../styles/PlateViewer.module.css';
+import styles from '../../styles/WindowWidgets.module.css';
 
 function HeatLegend({ props }) {
   const { palette, threshold } = props || {};

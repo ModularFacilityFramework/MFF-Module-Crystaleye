@@ -1,0 +1,148 @@
+/* Styles of the screen widgets (PlateMapWidget, HeatLegend) and the RockMaker users page. */
+.loading,
+.empty {
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.note {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.search {
+  max-width: 340px;
+  margin-bottom: 8px;
+}
+
+.axis {
+  fill: var(--ink-muted);
+  font-size: 26px;
+  text-anchor: middle;
+}
+
+.well {
+  fill: var(--surface-alt);
+  stroke: var(--ink-muted);
+  stroke-width: 2;
+}
+
+.reservoir {
+  fill: var(--surface-hover);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+
+.noDrop {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.drop,
+.dropChosen {
+  stroke: var(--ink-muted);
+  stroke-width: 2;
+  cursor: pointer;
+}
+
+.dropChosen {
+  stroke: var(--brand);
+  stroke-width: 7;
+}
+
+/* Below the threshold a drop has no heat colour. The class beats the fill
+   attribute, which is why the coloured ones are not given it. */
+.uncoloured {
+  fill: var(--surface);
+}
+
+.drop:hover,
+.drop:focus {
+  stroke: var(--ink);
+  stroke-width: 4;
+  outline: none;
+}
+
+.tableScroll {
+  max-height: 460px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--surface-alt);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th,
+.table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* The widgets of the generated screens (components/screen/). */
+.widgetMap {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.heatLegend {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 376px;
+  padding: 0 8px;
+}
+
+.heatBar {
+  position: relative;
+  height: 14px;
+  border: 1px solid var(--line);
+}
+
+.heatBelow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background-color: var(--surface);
+}
+
+.heatNumbers {
+  position: relative;
+  height: 1.4em;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.heatNumbers span {
+  position: absolute;
+  transform: translateX(-50%);
+}

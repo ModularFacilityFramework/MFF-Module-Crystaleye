@@ -8,8 +8,8 @@
 // drops: [{ well_drop_id, well, row, column (0-based), drop, colour ('' = not
 // coloured), text }]; well and drop: the selected one, or null.
 import React from 'react';
-import styles from '../../styles/PlateViewer.module.css';
-import { CELL, rowLetter } from '../plate/wellLayouts';
+import styles from '../../styles/WindowWidgets.module.css';
+import { CELL, rowLetter } from './wellLayouts';
 
 const MARGIN = 40; // room for the row letters and column numbers
 

@@ -1,4 +1,4 @@
-// The Setup tab's "RockMaker users" page: which RockMaker
+// The "RockMaker users" page: which RockMaker
 // (Formulatrix) user an MFF user is, for the people whose two names differ. A
 // person is matched by user name first; a name typed here is used only when no
 // RockMaker user has the MFF user name. CrystalEye's tools read the mapping, so
@@ -9,9 +9,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import usePageState from '../hooks/usePageState';
 import { Tip } from './help';
-import styles from '../styles/PlateViewer.module.css';
-import { errorText } from './plate/shared';
+import styles from '../styles/WindowWidgets.module.css';
 import useCanWrite from './access';
+
+const errorText = err => (err.response && err.response.data && err.response.data.error) || err.message;
 
 const COLUMNS = {
   user: { value: u => u.label, type: 'text' },
