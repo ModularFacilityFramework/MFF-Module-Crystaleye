@@ -10,6 +10,8 @@ const buildRockmakerListRouter = require('./routes/rockmakerListRoutes');
 const buildUserMapRouter = require('./routes/userMapRoutes');
 const buildMailLogRouter = require('./routes/mailLogRoutes');
 const inspectionMail = require('./services/inspectionMail');
+const formulatrix = require('./services/formulatrixSettings');
+const buildFormulatrixRouter = require('./routes/formulatrixRoutes');
 
 module.exports = function register(coreApi) {
   // This module's own pool replaces core's coreApi.pool for its routes.
@@ -21,7 +23,9 @@ module.exports = function register(coreApi) {
   router.use(buildUserMapRouter(moduleApi));
   router.use(buildMailLogRouter(moduleApi));
   // E-mail to plate owners for each newly completed imaging.
-  inspectionMail.start(moduleApi, moduleApi.pool);
+  router.use(buildFormulatrixRouter(moduleApi));
+  inspectionMail.start(moduleApi, moduleApi.pool, formulatrix.sourceFor(moduleApi, moduleApi.pool),
+    (ok, message) => formulatrix.recordRun(moduleApi.pool, ok, message));
   return {
     router,
     moduleId: manifest.id,

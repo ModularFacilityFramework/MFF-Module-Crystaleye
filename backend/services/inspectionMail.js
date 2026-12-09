@@ -1,10 +1,10 @@
 // E-mail to a plate's owner when a new imaging (inspection) of the plate has been
 // completed (the user's order, 09/12/2026).
 //
-// Every few minutes the job asks CrystalEye's tools, through Nucleo, for the
-// inspections completed since the last one it looked at ("inspections.completed",
-// read from the Formulatrix database: plate, barcode, owner and the owner's
-// e-mail there; no MFF user matching). It sends one e-mail per inspection
+// Every few minutes the job reads the Formulatrix databases directly
+// (services/rockmakerSource.js; CrystalEye does not run all the time) for the
+// imagings completed since the last one it looked at: plate, barcode, owner and
+// the owner's e-mail there; no MFF user matching. It sends one e-mail per inspection
 // through core's mail (coreApi.notify, to a plain address), and logs each one in
 // crystaleye_mail_log.
 //
@@ -15,9 +15,6 @@
 // - The cursor trails the listing by OVERLAP_MS: an inspection that is only
 //   completed in Formulatrix a little after its time is still found, and the
 //   unique id stops it being sent twice.
-const { quick } = require('./nucleoRead');
-
-const REQUEST = 'inspections.completed';
 const INTERVAL_MS = 5 * 60 * 1000;
 const FIRST_RUN_MS = 60 * 1000;
 const OVERLAP_MS = 60 * 60 * 1000;
@@ -83,19 +80,6 @@ async function saveTestAddress(pool, address) {
   );
 }
 
-// A real account to ask Nucleo as (core needs one, even for a read that is not
-// about a person): the first active developer, else administrator.
-async function pickAccount(coreApi) {
-  const users = await coreApi.listUsers();
-  const usable = users.filter(u => !u.registration_pending && u.account_type !== 'no_login'
-    && (u.status === undefined || u.status === 'active'));
-  for (const role of ['developer', 'administrator']) {
-    const found = usable.filter(u => (u.roles || []).includes(role)).sort((a, b) => a.id - b.id)[0];
-    if (found) return found;
-  }
-  return null;
-}
-
 async function readCursor(pool) {
   const rows = await pool.query('SELECT value FROM crystaleye_mail_state WHERE name = ?', [CURSOR]);
   return rows.length ? new Date(rows[0].value) : null;
@@ -157,18 +141,15 @@ async function send(coreApi, pool, inspection, test) {
 }
 
 // One check. -> { started } on the first run, else { listed, sent, failed } .
-async function runOnce(coreApi, pool, now = new Date()) {
+async function runOnce(coreApi, pool, source, now = new Date()) {
   const cursor = await readCursor(pool);
   if (!cursor) {
     await writeCursor(pool, now);
     return { started: true };
   }
-  const account = await pickAccount(coreApi);
-  if (!account) throw new Error('no developer or administrator account to ask Nucleo as');
   const since = new Date(cursor.getTime() - OVERLAP_MS);
-  const result = await quick(coreApi, REQUEST, { since: since.toISOString(), limit: LIMIT }, account.id);
-  if (!Array.isArray(result.inspections)) throw new Error('RockMaker\'s answer was not understood');
-  const inspections = result.inspections.map(readRow).filter(Boolean).sort((a, b) => a.at - b.at);
+  const rows = await source(since, LIMIT);
+  const inspections = rows.map(readRow).filter(Boolean).sort((a, b) => a.at - b.at);
   let sent = 0;
   let failed = 0;
   const test = await testAddress(coreApi, pool);
@@ -185,15 +166,19 @@ async function runOnce(coreApi, pool, now = new Date()) {
 }
 
 // Starts the timer; returns a function that stops it.
-function start(coreApi, pool) {
+// `onRun(ok, message)` hears how each check went.
+function start(coreApi, pool, source, onRun = () => {}) {
   let running = false;
   const tick = async () => {
     if (running) return;
     running = true;
     try {
-      await runOnce(coreApi, pool);
+      const result = await runOnce(coreApi, pool, source);
+      await onRun(true, result.started ? 'Started: imagings from now on are e-mailed'
+        : `${result.listed} completed, ${result.sent} e-mailed, ${result.failed} failed`);
     } catch (err) {
       console.warn(`crystaleye: checking for completed inspections failed: ${err.message}`);
+      await Promise.resolve(onRun(false, err.message)).catch(() => {});
     } finally {
       running = false;
     }
@@ -205,4 +190,4 @@ function start(coreApi, pool) {
   return () => { clearTimeout(first); clearInterval(every); };
 }
 
-module.exports = { runOnce, start, readRow, testAddress, saveTestAddress, REQUEST };
+module.exports = { runOnce, start, readRow, testAddress, saveTestAddress };

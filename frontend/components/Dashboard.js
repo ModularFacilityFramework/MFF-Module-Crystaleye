@@ -13,6 +13,7 @@
 // module.manifest.json declares: a new tab needs one.
 import React from 'react';
 import SentEmailsTab from './SentEmailsTab';
+import SetupTab from './SetupTab';
 import UserMapTab from './UserMapTab';
 import usePageState from '../hooks/usePageState';
 import styles from '../styles/Dashboard.module.css';
@@ -22,7 +23,8 @@ import manifest from '../../module.manifest.json';
 const TABS = [
   { key: 'screens', label: 'CrystalEye', pages: ['plates'], screen: true },
   { key: 'users', label: 'RockMaker users', pages: ['rockmaker_users'], component: UserMapTab },
-  { key: 'emails', label: 'Sent e-mails', pages: ['sent_emails'], component: SentEmailsTab }
+  { key: 'emails', label: 'Sent e-mails', pages: ['sent_emails'], component: SentEmailsTab },
+  { key: 'setup', label: 'Setup', pages: ['setup'], component: SetupTab }
 ];
 
 // Core's own-page slot (registerMenuPage) is a flex row beside the sidebar: take
