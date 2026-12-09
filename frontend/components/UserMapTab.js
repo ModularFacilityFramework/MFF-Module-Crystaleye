@@ -14,10 +14,21 @@ import useCanWrite from './access';
 
 const errorText = err => (err.response && err.response.data && err.response.data.error) || err.message;
 
+// The time a name was set arrives as storage text (UTC, from the database, with
+// or without a zone mark or a "T"). The column sorts and shows it as a real
+// Date; text without a zone is UTC. Nothing or unreadable: null (sorts last).
+export function asDate(value) {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  const text = value.trim().replace(' ', 'T');
+  const date = new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(text) || !text.includes('T') ? text : `${text}Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 const COLUMNS = {
   user: { value: u => u.label, type: 'text' },
   rockmaker: { value: u => u.rockmakerUser, type: 'text' },
-  setAt: { value: u => u.setAt || '', type: 'date' }
+  setAt: { value: u => asDate(u.setAt), type: 'date' }
 };
 const HEADINGS = [['user', 'MFF user'], ['rockmaker', 'RockMaker user'], ['setAt', 'Set']];
 
@@ -119,7 +130,7 @@ function UserMapTab({ coreApi }) {
                       {' '}
                       {may && <button type="button" disabled={!changed(u) || busy !== null} onClick={() => save(u)}>Save</button>}
                     </td>
-                    <td>{u.setAt ? `${formatDateTime(u.setAt)} ${u.setBy}` : ''}</td>
+                    <td>{asDate(u.setAt) ? `${formatDateTime(asDate(u.setAt))} ${u.setBy}` : ''}</td>
                   </tr>
                 ))}
               </tbody>
