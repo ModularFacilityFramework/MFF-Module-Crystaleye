@@ -12,6 +12,7 @@
 // Who gets which is set on core's Access page, for the pages
 // module.manifest.json declares: a new tab needs one.
 import React from 'react';
+import SentEmailsTab from './SentEmailsTab';
 import UserMapTab from './UserMapTab';
 import usePageState from '../hooks/usePageState';
 import styles from '../styles/Dashboard.module.css';
@@ -20,7 +21,8 @@ import manifest from '../../module.manifest.json';
 // `pages`: the tab shows when the user has any of these of the manifest's pages.
 const TABS = [
   { key: 'screens', label: 'CrystalEye', pages: ['plates'], screen: true },
-  { key: 'users', label: 'RockMaker users', pages: ['rockmaker_users'], component: UserMapTab }
+  { key: 'users', label: 'RockMaker users', pages: ['rockmaker_users'], component: UserMapTab },
+  { key: 'emails', label: 'Sent e-mails', pages: ['sent_emails'], component: SentEmailsTab }
 ];
 
 // Core's own-page slot (registerMenuPage) is a flex row beside the sidebar: take

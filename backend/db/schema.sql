@@ -129,3 +129,31 @@ CREATE TABLE IF NOT EXISTS crystaleye_user_map (
   set_by VARCHAR(255) NOT NULL,              -- MFF username
   set_at DATETIME NOT NULL                   -- UTC
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- E-mail to a plate's owner when a new imaging (inspection) of the plate has
+-- been completed. The job in services/inspectionMail.js reads CrystalEye's tools
+-- ("inspections.completed", from the Formulatrix database) every few minutes.
+-- crystaleye_mail_state holds one row 'cursor': the completion time (UTC, ISO)
+-- up to which the job has listed inspections; the first run sets it to "now" so
+-- nothing old is sent. The log's unique inspection_id is what stops a repeat:
+-- a row is claimed ('sending') before the mail goes out.
+CREATE TABLE IF NOT EXISTS crystaleye_mail_state (
+  name VARCHAR(32) NOT NULL PRIMARY KEY,
+  value VARCHAR(255) NOT NULL,
+  updated_at DATETIME NOT NULL                -- UTC
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS crystaleye_mail_log (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  inspection_id VARCHAR(64) NOT NULL,         -- the Formulatrix inspection (ImagingTask) id
+  plate_barcode VARCHAR(64) NOT NULL,
+  plate_name VARCHAR(255) NOT NULL,
+  inspection_at DATETIME NOT NULL,            -- UTC
+  image_count INT UNSIGNED NOT NULL,
+  to_email VARCHAR(255) NOT NULL,             -- the owner's address in the Formulatrix database
+  state ENUM('sending','sent','failed') NOT NULL,
+  error VARCHAR(500) NULL,
+  attempted_at DATETIME NOT NULL,             -- UTC
+  UNIQUE KEY uq_inspection (inspection_id),
+  KEY idx_attempted (attempted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

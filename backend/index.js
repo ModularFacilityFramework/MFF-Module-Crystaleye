@@ -8,6 +8,8 @@ const followRename = require('./services/userRename');
 const buildPlateLinkRouter = require('./routes/plateLinkRoutes');
 const buildRockmakerListRouter = require('./routes/rockmakerListRoutes');
 const buildUserMapRouter = require('./routes/userMapRoutes');
+const buildMailLogRouter = require('./routes/mailLogRoutes');
+const inspectionMail = require('./services/inspectionMail');
 
 module.exports = function register(coreApi) {
   // This module's own pool replaces core's coreApi.pool for its routes.
@@ -17,6 +19,9 @@ module.exports = function register(coreApi) {
   router.use(buildPlateLinkRouter(moduleApi));
   router.use(buildRockmakerListRouter(moduleApi));
   router.use(buildUserMapRouter(moduleApi));
+  router.use(buildMailLogRouter(moduleApi));
+  // E-mail to plate owners for each newly completed imaging.
+  inspectionMail.start(moduleApi, moduleApi.pool);
   return {
     router,
     moduleId: manifest.id,

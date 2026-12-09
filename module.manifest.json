@@ -1,7 +1,7 @@
 {
   "id": "crystaleye",
   "label": "CrystalEye",
-  "version": "0.1.49",
+  "version": "0.1.50",
   "tablePrefix": "crystaleye_",
   "mountPath": "/crystaleye",
   "backendEntry": "backend/index.js",
@@ -25,6 +25,11 @@
     {
       "key": "rockmaker_users",
       "label": "RockMaker users",
+      "admin": true
+    },
+    {
+      "key": "sent_emails",
+      "label": "Sent e-mails",
       "admin": true
     }
   ],
@@ -108,6 +113,10 @@
     {
       "app": "crystaleye",
       "request": "links.plates"
+    },
+    {
+      "app": "crystaleye",
+      "request": "inspections.completed"
     }
   ]
 }
