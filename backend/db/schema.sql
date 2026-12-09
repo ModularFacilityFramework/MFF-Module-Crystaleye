@@ -131,15 +131,14 @@ CREATE TABLE IF NOT EXISTS crystaleye_user_map (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- E-mail to a plate's owner when a new imaging (inspection) of the plate has
--- been completed. The job in services/inspectionMail.js reads CrystalEye's tools
--- ("inspections.completed", from the Formulatrix database) every few minutes.
--- crystaleye_mail_state holds one row 'cursor': the completion time (UTC, ISO)
--- up to which the job has listed inspections; the first run sets it to "now" so
--- nothing old is sent. The log's unique inspection_id is what stops a repeat:
--- a row is claimed ('sending') before the mail goes out. A second row 'test_to'
--- is the staff's test address: when it is set, every mail goes only to it; when
--- it is '' mails go to the owners; with no row, the default is the e-mail of the
--- MFF account of the first active developer.
+-- been completed. Nucleo watches the Formulatrix database and sends one signal
+-- per completed imaging (routes/signalRoutes.js); services/inspectionMail.js
+-- records it in crystaleye_mail_log and sends the e-mail. The log's unique
+-- inspection_id is what stops a repeat: a row is claimed ('sending') before the
+-- mail goes out. crystaleye_mail_state holds one row, 'test_to', the staff's test
+-- address: when it is set, every mail goes only to it; when it is '' mails go to
+-- the owners; with no row, the default is the e-mail of the MFF account of the
+-- first active developer.
 CREATE TABLE IF NOT EXISTS crystaleye_mail_state (
   name VARCHAR(32) NOT NULL PRIMARY KEY,
   value VARCHAR(255) NOT NULL,
