@@ -67,11 +67,12 @@ function messageFor(coreApi, inspection, testing) {
 // Where all mail goes while the staff test: { address, isDefault }. address ''
 // means no test, mail goes to the owners. Never set: the e-mail of the MFF
 // account of the first active developer (read from core), or '' when there is none.
+// Any account type: core mails accounts without a login too.
 async function testAddress(coreApi, pool) {
   const rows = await pool.query('SELECT value FROM crystaleye_mail_state WHERE name = ?', [TEST_TO]);
   if (rows.length) return { address: rows[0].value, isDefault: false };
   const users = await coreApi.listUsers();
-  const developer = users.filter(u => !u.registration_pending && u.account_type !== 'no_login'
+  const developer = users.filter(u => !u.registration_pending
     && (u.status === undefined || u.status === 'active') && (u.roles || []).includes('developer'))
     .sort((a, b) => a.id - b.id)[0];
   return { address: (developer && developer.email) || '', isDefault: true };
