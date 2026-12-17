@@ -17,7 +17,7 @@ const errorText = err => (err.response && err.response.data && err.response.data
 // The time a name was set arrives as storage text (UTC, from the database, with
 // or without a zone mark or a "T"). The column sorts and shows it as a real
 // Date; text without a zone is UTC. Nothing or unreadable: null (sorts last).
-export function asDate(value) {
+function asDate(value) {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
   if (typeof value !== 'string' || value.trim() === '') return null;
   const text = value.trim().replace(' ', 'T');

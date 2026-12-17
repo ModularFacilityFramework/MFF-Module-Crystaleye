@@ -5,36 +5,20 @@
 // module's side of a shared contract - see backend/db/schema.sql.
 //
 // Where a link comes from (`source`):
-//   folder      a RockMaker project folder linked in bulk from the setup screen
-//   plate       one plate linked by hand in the setup screen
+//   folder      a RockMaker project folder linked in bulk (CrystalEye's tools)
+//   plate       one plate linked by hand (CrystalEye's tools)
 //   mx_request  a plate made for a user's request in the mx module
-// A folder link never overwrites a plate or mx_request link to another project,
-// and a request never takes a plate from another request.
+// This module writes mx_request links only, and a request never takes a plate
+// from another request.
 
 // Not "." or "..": a barcode goes into URL paths, where those mean "this" and
 // "the parent" folder and would change which address is called.
 const BARCODE = /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,64}$/;
 const REQUEST_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
-const MAX_SOURCE_REF = 1024; // the column's width
 const DUPLICATE_KEY = 1062;
 
 const COLUMNS = `barcode, rockmaker_plate_id, project_id, source, source_ref,
   linked_by, linked_by_name, DATE_FORMAT(linked_at, '%Y-%m-%dT%H:%i:%sZ') AS linked_at`;
-
-// A folder link's source_ref is "<RockMaker TreeNode.ID>:<readable path>"
-// (RockMaker's folders have an ID but no path of their own).
-function folderRef(folder) {
-  const id = folder ? toId(folder.id) : null;
-  const path = folder && typeof folder.path === 'string' ? folder.path.trim() : '';
-  if (id === null || !path) return null;
-  const ref = `${id}:${path}`;
-  return ref.length > MAX_SOURCE_REF ? null : ref;
-}
-
-function parseFolderRef(ref) {
-  const match = /^([1-9]\d*):(.*)$/s.exec(ref || '');
-  return match ? { id: Number(match[1]), path: match[2] } : { id: null, path: ref };
-}
 
 function toLink(row) {
   return {
@@ -42,7 +26,7 @@ function toLink(row) {
     rockmakerPlateId: row.rockmaker_plate_id,
     projectId: row.project_id,
     source: row.source,
-    folder: row.source === 'folder' ? parseFolderRef(row.source_ref) : null,
+    folder: null, // kept in the answer for mx; only a folder link had one
     requestId: row.source === 'mx_request' ? row.source_ref : null,
     linkedBy: row.linked_by,
     linkedByName: row.linked_by_name,
@@ -82,36 +66,22 @@ function parsePlates(input, max) {
   return { plates: [...byBarcode.values()].sort((a, b) => (a.barcode < b.barcode ? -1 : 1)) };
 }
 
-// What to do with a plate that already has a row: 'write' it, leave it
-// 'unchanged', or skip it with a reason.
+// What to do with a plate that already has a row when a request links it:
+// 'write' it, leave it 'unchanged', or 'skip' it (another request has it).
 function decide(row, wanted) {
-  if (row.removed_at !== null) return { action: 'write' };
-  const sameProject = row.project_id === wanted.projectId;
-  if (wanted.source === 'mx_request') {
-    if (row.source !== 'mx_request') return { action: 'write' };
-    if (row.source_ref !== wanted.sourceRef) return { action: 'skip', reason: 'in_another_request' };
-    return sameProject ? { action: 'unchanged' } : { action: 'write' };
-  }
-  if (wanted.source === 'folder') {
-    if (row.source === 'folder') {
-      return sameProject && row.source_ref === wanted.sourceRef ? { action: 'unchanged' } : { action: 'write' };
-    }
-    return sameProject ? { action: 'unchanged' } : { action: 'skip', reason: 'linked_individually' };
-  }
-  // 'plate': a person's explicit choice. In the same project it only turns a
-  // folder link into an individual one, and leaves a request's link alone.
-  if (sameProject && row.source !== 'folder') return { action: 'unchanged' };
-  return { action: 'write' };
+  if (row.removed_at !== null || row.source !== 'mx_request') return 'write';
+  if (row.source_ref !== wanted.sourceRef) return 'skip';
+  return row.project_id === wanted.projectId ? 'unchanged' : 'write';
 }
 
-async function linkOne(conn, plate, wanted, mayMoveFrom) {
-  const { projectId, source, sourceRef, user } = wanted;
+async function linkOne(conn, plate, wanted) {
+  const { projectId, sourceRef, user } = wanted;
   try {
     await conn.query(
       `INSERT INTO crystaleye_plate_links
          (barcode, rockmaker_plate_id, project_id, source, source_ref, linked_by, linked_by_name, linked_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())`,
-      [plate.barcode, plate.rockmakerPlateId, projectId, source, sourceRef, user.id, user.username]
+       VALUES (?, ?, ?, 'mx_request', ?, ?, ?, UTC_TIMESTAMP())`,
+      [plate.barcode, plate.rockmakerPlateId, projectId, sourceRef, user.id, user.username]
     );
     return { outcome: 'linked', previousProjectId: null };
   } catch (err) {
@@ -124,38 +94,33 @@ async function linkOne(conn, plate, wanted, mayMoveFrom) {
     [plate.barcode]
   );
   const previousProjectId = row.removed_at === null ? row.project_id : null;
-  const decision = decide(row, wanted);
-  if (decision.action === 'skip') return { outcome: 'skipped', reason: decision.reason, previousProjectId };
-  if (decision.action === 'unchanged') return { outcome: 'linked', previousProjectId };
-  if (mayMoveFrom && previousProjectId !== null && previousProjectId !== projectId
-      && !(await mayMoveFrom(previousProjectId))) {
-    return { outcome: 'skipped', reason: 'no_write_access_to_current_project', previousProjectId };
-  }
+  const action = decide(row, wanted);
+  if (action === 'skip') return { outcome: 'skipped', reason: 'in_another_request', previousProjectId };
+  if (action === 'unchanged') return { outcome: 'linked', previousProjectId };
   await conn.query(
     `UPDATE crystaleye_plate_links
-        SET rockmaker_plate_id = ?, project_id = ?, source = ?, source_ref = ?,
+        SET rockmaker_plate_id = ?, project_id = ?, source = 'mx_request', source_ref = ?,
             linked_by = ?, linked_by_name = ?, linked_at = UTC_TIMESTAMP(),
             removed_at = NULL, removed_by_name = NULL
       WHERE barcode = ?`,
     [plate.rockmakerPlateId === null ? row.rockmaker_plate_id : plate.rockmakerPlateId,
-      projectId, source, sourceRef, user.id, user.username, plate.barcode]
+      projectId, sourceRef, user.id, user.username, plate.barcode]
   );
   return { outcome: 'linked', previousProjectId };
 }
 
-// Links parsed plates in one transaction. wanted = { projectId, source,
-// sourceRef, user }; mayMoveFrom(projectId), optional, says whether the caller
-// may take a plate away from the project it is in now. The caller has already
-// checked the target project.
+// Links parsed plates to a request in one transaction. wanted = { projectId,
+// sourceRef (the request's id), user }. The caller has already checked the
+// target project.
 // -> { linked: [{ barcode, previousProjectId }], skipped: [{ barcode, reason, projectId }] }
-async function linkPlates(pool, plates, wanted, mayMoveFrom) {
+async function linkPlates(pool, plates, wanted) {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
     const linked = [];
     const skipped = [];
     for (const plate of plates) {
-      const result = await linkOne(conn, plate, wanted, mayMoveFrom);
+      const result = await linkOne(conn, plate, wanted);
       if (result.outcome === 'linked') {
         linked.push({ barcode: plate.barcode, previousProjectId: result.previousProjectId });
       } else {
@@ -172,22 +137,12 @@ async function linkPlates(pool, plates, wanted, mayMoveFrom) {
   }
 }
 
-// Active links only. Every filter is optional and they add up.
-async function listLinks(pool, { projectId, source, sourceRef, linkedByName } = {}) {
-  const where = ['removed_at IS NULL'];
-  const values = [];
-  const filter = (clause, value) => {
-    if (value === undefined) return;
-    where.push(clause);
-    values.push(value);
-  };
-  filter('project_id = ?', projectId);
-  filter('source = ?', source);
-  filter('source_ref = ?', sourceRef);
-  filter('linked_by_name = ?', linkedByName);
+// A request's active links.
+async function listLinks(pool, { sourceRef }) {
   const rows = await pool.query(
-    `SELECT ${COLUMNS} FROM crystaleye_plate_links WHERE ${where.join(' AND ')} ORDER BY barcode`,
-    values
+    `SELECT ${COLUMNS} FROM crystaleye_plate_links
+      WHERE removed_at IS NULL AND source = 'mx_request' AND source_ref = ? ORDER BY barcode`,
+    [sourceRef]
   );
   return rows.map(toLink);
 }
@@ -213,5 +168,5 @@ async function unlinkPlate(pool, link, user) {
 
 module.exports = {
   BARCODE, REQUEST_ID,
-  toId, folderRef, parsePlates, linkPlates, listLinks, findLink, unlinkPlate
+  toId, parsePlates, linkPlates, listLinks, findLink, unlinkPlate
 };

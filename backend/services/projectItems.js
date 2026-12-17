@@ -49,4 +49,4 @@ async function syncPlateItems(coreApi, token, changes) {
   return notUpdated;
 }
 
-module.exports = { ITEM_TYPE, registerPlateItem, removePlateItem, syncPlateItems };
+module.exports = { syncPlateItems };

@@ -14,14 +14,6 @@
 // (see frontend/components/Dashboard.js - the module's own tab bar,
 // styled per docs/MFF-Core_module-ui-guide.md), so both wiring paths are exercised.
 // Delete whichever this module doesn't need.
-//
-// `position` below is NOT part of coreApi today - registerDashboardTab only
-// reads {key, label, component}, so this field is currently a no-op. It's
-// left in as the shape of a pending core feature request (numeric ordering
-// for the Dashboard tab bar, WordPress-style magic numbers, so a module can
-// land e.g. right after the File Upload tab). Remove it if that request
-// gets dropped; update the value once core actually implements and
-// publishes real position numbers.
 import Dashboard from './components/Dashboard';
 import HeatLegend from './components/screen/HeatLegend';
 import PlateMapWidget from './components/screen/PlateMapWidget';
@@ -43,8 +35,7 @@ export function register(coreApi) {
     // padding, Focus mode on. An older core ignores these.
     icon: 'CE',
     focus: true,
-    viewer: true,
-    position: 11 // placeholder - see comment above; real value depends on core's published numbers
+    viewer: true
   });
 
   coreApi.registerMenuPage(manifest.id, {

@@ -188,4 +188,4 @@ function start(coreApi, pool) {
   return () => { clearTimeout(first); clearInterval(every); };
 }
 
-module.exports = { receive, deliver, sweep, start, readSignal, testAddress, saveTestAddress };
+module.exports = { receive, start, testAddress, saveTestAddress };

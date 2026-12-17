@@ -1,7 +1,7 @@
 {
   "id": "crystaleye",
   "label": "CrystalEye",
-  "version": "0.1.54",
+  "version": "0.1.55",
   "tablePrefix": "crystaleye_",
   "mountPath": "/crystaleye",
   "backendEntry": "backend/index.js",
@@ -16,11 +16,6 @@
       "key": "plates",
       "label": "Plates",
       "openByDefault": true
-    },
-    {
-      "key": "setup",
-      "label": "Setup",
-      "admin": true
     },
     {
       "key": "rockmaker_users",
@@ -68,51 +63,11 @@
     },
     {
       "app": "crystaleye",
-      "request": "user.current"
-    },
-    {
-      "app": "crystaleye",
-      "request": "setup.saved"
-    },
-    {
-      "app": "crystaleye",
-      "request": "setup.save"
-    },
-    {
-      "app": "crystaleye",
       "request": "usermap.list"
     },
     {
       "app": "crystaleye",
       "request": "usermap.set"
-    },
-    {
-      "app": "crystaleye",
-      "request": "plates.list"
-    },
-    {
-      "app": "crystaleye",
-      "request": "plate.inspections"
-    },
-    {
-      "app": "crystaleye",
-      "request": "plate.wells"
-    },
-    {
-      "app": "crystaleye",
-      "request": "plate.scores"
-    },
-    {
-      "app": "crystaleye",
-      "request": "plate.conditions"
-    },
-    {
-      "app": "crystaleye",
-      "request": "plate.location"
-    },
-    {
-      "app": "crystaleye",
-      "request": "links.plates"
     }
   ],
   "serviceRoutes": [

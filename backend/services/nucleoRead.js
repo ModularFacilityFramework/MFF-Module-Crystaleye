@@ -38,19 +38,6 @@ async function quick(coreApi, request, args, user) {
   return printed.result || {};
 }
 
-// The tools decide whose plates to give from the account a request runs as, so
-// before plates are read "user.current" is asked, and nothing is read when it
-// names anyone but the calling user (a shared lookup account would otherwise
-// show one account's plates to everyone). -> { user, staff, ... }
-async function sameUser(coreApi, user) {
-  const who = await quick(coreApi, 'user.current', {}, user);
-  if (who.user !== user.username) {
-    throw new ReadFailed('wrong_account',
-      'RockMaker would be read under another account than yours, so no plate details are shown');
-  }
-  return who;
-}
-
 // The tools' refusals begin with a word: "invalid: ", "conflict: ", "not_allowed: ".
 const REFUSALS = { invalid: 400, conflict: 409, not_allowed: 403 };
 
@@ -77,4 +64,4 @@ const handling = (failure, handler) => async (req, res) => {
   }
 };
 
-module.exports = { ReadFailed, unexpected, quick, sameUser, refused, handling };
+module.exports = { unexpected, quick, refused, handling };
