@@ -41,7 +41,7 @@ function Dashboard({ coreApi }) {
 
   if (loading) return <div className="mff-loading">Loading...</div>;
 
-  const { ScreenHost } = coreApi.ui;
+  const { ScreenHost, Tabs } = coreApi.ui;
   const visibleTabs = TABS.filter(tab => tab.pages.some(page => pages.includes(page)));
 
   const currentTab = visibleTabs.find(t => t.key === activeTab) || visibleTabs[0];
@@ -53,20 +53,12 @@ function Dashboard({ coreApi }) {
   return (
     <div style={rootStyle}>
       {visibleTabs.length > 1 && (
-        <div className="mff-tabs" role="tablist">
-          {visibleTabs.map(tab => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={tab.key === currentTab.key}
-              className="mff-tab"
-              onClick={() => setActiveTab(tab.key)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          tabs={visibleTabs.map(tab => ({ key: tab.key, label: tab.label }))}
+          value={currentTab.key}
+          onChange={setActiveTab}
+          label="CrystalEye"
+        />
       )}
       {currentTab.screen ? (
         <div style={screenStyle}>
