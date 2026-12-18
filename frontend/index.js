@@ -42,7 +42,7 @@ export function register(coreApi) {
     icon: 'CE',
     focus: true,
     viewer: true
-    // No underModule: "parent": "mx" in module.manifest.json (core v0.1.283)
-    // puts this module's entries inside MX's page and under MX in the menu.
+    // CrystalEye sits under MX because core's list (moduleParent.js) puts it
+    // there; the module sets nothing.
   });
 }
