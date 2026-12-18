@@ -4,8 +4,10 @@
 // RockMaker user has the MFF user name. CrystalEye's tools read the mapping, so
 // a person sees only their own plates; no match means no plates.
 //
-// Kept per user: the search text, the table sorting and the unsaved texts (a
-// draft, until saved or cleared).
+// A name is changed in core's Dialog, opened by the row's Edit button.
+//
+// Kept per user: the search text, the table sorting and the open Dialog with its
+// unsaved text (until saved or cancelled).
 import React, { useEffect, useMemo, useState } from 'react';
 import manifest from '../../module.manifest.json';
 import useCanWrite from './access';
@@ -32,8 +34,9 @@ const TABLE_BOX = { maxHeight: 460 };
 const SEARCH_BOX = { maxWidth: 340, marginBottom: 8 };
 const HEADINGS = [['user', 'MFF user'], ['rockmaker', 'RockMaker user'], ['setAt', 'Set']];
 
-const isDraft = value => value !== null && typeof value === 'object' && !Array.isArray(value)
-  && Object.values(value).every(v => typeof v === 'string');
+// The open Dialog: whose name is being changed and the text typed so far.
+const isEdit = value => value === null
+  || (typeof value === 'object' && !Array.isArray(value) && typeof value.username === 'string' && typeof value.text === 'string');
 
 // "First Last (username)", as core's lists do.
 const labelOf = u => (u.name ? `${u.name} (${u.username})` : u.username);
@@ -42,13 +45,13 @@ function UserMapTab({ coreApi }) {
   const { api } = coreApi;
   const may = useCanWrite(coreApi, 'rockmaker_users');
   const { useSortedRows } = coreApi;
-  const { SortHeader, HelpTip } = coreApi.ui;
+  const { SortHeader, HelpTip, Dialog } = coreApi.ui;
   const { formatDateTime } = coreApi.dates;
   const [users, setUsers] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(null); // the username being saved
   const [search, setSearch] = coreApi.usePageState('crystaleye.setup.userMap.search', '', v => typeof v === 'string');
-  const [draft, setDraft, resetDraft] = coreApi.usePageState('crystaleye.setup.userMap.draft', {}, isDraft);
+  const [edit, setEdit, resetEdit] = coreApi.usePageState('crystaleye.setup.userMap.edit', null, isEdit);
 
   useEffect(() => {
     let current = true;
@@ -64,26 +67,17 @@ function UserMapTab({ coreApi }) {
     || u.label.toLowerCase().includes(wanted) || u.rockmakerUser.toLowerCase().includes(wanted)), [rows, wanted]);
   const table = useSortedRows(shown, COLUMNS, { rememberAs: 'crystaleye.setup.userMap.table', defaultSort: { column: 'user', direction: 'asc' } });
 
-  // A text typed and not saved wins over the saved one; a draft for a user who
-  // no longer exists is ignored.
-  const textOf = u => (may && typeof draft[u.username] === 'string' ? draft[u.username] : u.rockmakerUser);
-  const changed = u => textOf(u).trim() !== u.rockmakerUser;
-  const edit = (u, text) => setDraft(d => {
-    const next = { ...d };
-    if (text.trim() === u.rockmakerUser) delete next[u.username]; else next[u.username] = text;
-    return next;
-  });
+  // The Dialog is open for a user who still exists; a saved one for someone gone is ignored.
+  const editing = may && edit && users ? rows.find(u => u.username === edit.username) : null;
 
-  async function save(u) {
+  async function save(u, text) {
     setBusy(u.username);
     setError('');
     try {
-      const res = await api.put('/crystaleye/user-map', { username: u.username, rockmakerUser: textOf(u) });
+      const res = await api.put('/crystaleye/user-map', { username: u.username, rockmakerUser: text });
       setUsers(list => list.map(x => (x.username === u.username
         ? { ...x, rockmakerUser: res.data.rockmakerUser, setBy: res.data.setBy, setAt: res.data.setAt } : x)));
-      const next = { ...draft };
-      delete next[u.username];
-      if (Object.keys(next).length === 0) resetDraft(); else setDraft(next);
+      resetEdit();
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -115,27 +109,60 @@ function UserMapTab({ coreApi }) {
           <div className="mff-table-wrap" style={TABLE_BOX}>
             <table className="mff-table mff-table-compact mff-table-sticky">
               <thead>
-                <tr>{HEADINGS.map(heading)}</tr>
+                <tr>{HEADINGS.map(heading)}{may && <th />}</tr>
               </thead>
               <tbody>
                 {table.rows.map(u => (
                   <tr key={u.username}>
                     <td>{u.label}</td>
-                    <td>
-                      <input
-                        type="text" className="mff-input" value={textOf(u)} maxLength={255} placeholder={u.username} disabled={!may}
-                        aria-label={`RockMaker user of ${u.label}`} onChange={e => edit(u, e.target.value)}
-                      />
-                      {' '}
-                      {may && <button type="button" className="mff-btn mff-btn-small" disabled={!changed(u) || busy !== null} onClick={() => save(u)}>Save</button>}
-                    </td>
+                    <td>{u.rockmakerUser}</td>
                     <td>{asDate(u.setAt) ? `${formatDateTime(asDate(u.setAt))} ${u.setBy}` : ''}</td>
+                    {may && (
+                      <td>
+                        <button
+                          type="button" className="mff-btn mff-btn-small" aria-label={`Edit the RockMaker user of ${u.label}`}
+                          onClick={() => setEdit({ username: u.username, text: u.rockmakerUser })}
+                        >
+                          Edit
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           {table.rows.length === 0 && <p className="mff-empty">No users.</p>}
+          {editing && (
+            <Dialog
+              title={`RockMaker user of ${editing.label}`}
+              onClose={resetEdit}
+              actions={(
+                <>
+                  <button type="button" className="mff-btn" onClick={resetEdit}>Cancel</button>
+                  <button
+                    type="button" className="mff-btn mff-btn-primary"
+                    disabled={busy !== null || edit.text.trim() === editing.rockmakerUser}
+                    onClick={() => save(editing, edit.text.trim())}
+                  >
+                    Save
+                  </button>
+                </>
+              )}
+            >
+              <div className="mff-field">
+                <label className="mff-label">
+                  RockMaker user
+                  <input
+                    type="text" className="mff-input mff-input-block" value={edit.text} maxLength={255}
+                    placeholder={editing.username} autoFocus
+                    onChange={e => setEdit({ username: editing.username, text: e.target.value })}
+                  />
+                </label>
+              </div>
+              <p className="mff-hint">Leave it empty to take the link away; the MFF user name is then used.</p>
+            </Dialog>
+          )}
         </>
       )}
     </div>

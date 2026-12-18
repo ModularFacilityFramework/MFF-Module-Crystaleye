@@ -2,7 +2,10 @@
 // of their plate was completed (the server's job, backend/services/inspectionMail.js).
 // Read-only. Dates are real dates for core's sorter and shown day month year.
 //
-// Kept per user: the table sorting and an unsaved test address.
+// The test address is changed in core's Dialog, opened by an Edit button.
+//
+// Kept per user: the search text, the table sorting and the open Dialog with its
+// unsaved test address.
 import React, { useEffect, useMemo, useState } from 'react';
 import useCanWrite from './access';
 
@@ -23,19 +26,21 @@ const HEADINGS = [
   ['images', 'Images'], ['owner', 'Owner'], ['to', 'To'], ['state', 'State']
 ];
 const TABLE_BOX = { maxHeight: 460 };
+const SEARCH_BOX = { maxWidth: 340, marginBottom: 8 };
 const STATES = { sent: 'Sent', failed: 'Failed', sending: 'Sending' };
 
 function SentEmailsTab({ coreApi }) {
   const { api } = coreApi;
   const { useSortedRows } = coreApi;
-  const { SortHeader } = coreApi.ui;
+  const { SortHeader, Dialog } = coreApi.ui;
   const { formatDateTime } = coreApi.dates;
   const may = useCanWrite(coreApi, 'sent_emails');
   const [emails, setEmails] = useState(null);
   const [test, setTest] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // A test address typed and not saved yet; null: none.
+  const [search, setSearch] = coreApi.usePageState('crystaleye.sentEmails.search', '', v => typeof v === 'string');
+  // The test address being typed in the open Dialog; null: the Dialog is closed.
   const [draft, setDraft, resetDraft] = coreApi.usePageState('crystaleye.sentEmails.testDraft', null, v => v === null || typeof v === 'string');
 
   useEffect(() => {
@@ -46,10 +51,12 @@ function SentEmailsTab({ coreApi }) {
     return () => { current = false; };
   }, [api]);
 
-  const rows = useMemo(() => emails || [], [emails]);
+  const wanted = search.trim().toLowerCase();
+  const rows = useMemo(() => (emails || []).filter(e => wanted === ''
+    || [e.plateName, e.barcode, e.owner, e.to, STATES[e.state] || e.state].some(v => String(v || '').toLowerCase().includes(wanted))),
+  [emails, wanted]);
   const table = useSortedRows(rows, COLUMNS, { rememberAs: 'crystaleye.sentEmails.table', defaultSort: { column: 'attemptedAt', direction: 'desc' } });
 
-  const typed = draft === null ? (test ? test.address : '') : draft;
   async function save(address) {
     setBusy(true);
     setError('');
@@ -73,17 +80,10 @@ function SentEmailsTab({ coreApi }) {
       {error && <p className="mff-error">{error}</p>}
       {test && (
         <p>
-          <label>
-            Send all imaging e-mails to (test){' '}
-            <input
-              type="email" className="mff-input" value={typed} maxLength={255} disabled={!may || busy}
-              placeholder="empty: send to the owners" aria-label="Send all imaging e-mails to (test)"
-              onChange={e => setDraft(e.target.value)}
-            />
-          </label>
+          Send all imaging e-mails to (test): <strong>{test.address || 'none'}</strong>
           {' '}
           {may && (
-            <button type="button" className="mff-btn mff-btn-small" disabled={busy || typed.trim() === test.address} onClick={() => save(typed.trim())}>Save</button>
+            <button type="button" className="mff-btn mff-btn-small" onClick={() => setDraft(test.address)}>Edit</button>
           )}
           <span className="mff-hint">
             {' '}
@@ -95,6 +95,10 @@ function SentEmailsTab({ coreApi }) {
       )}
       {emails !== null && (
         <>
+          <input
+            className="mff-input" style={SEARCH_BOX} type="search" placeholder="Search e-mails" value={search}
+            aria-label="Search e-mails" onChange={e => setSearch(e.target.value)}
+          />
           <div className="mff-table-wrap" style={TABLE_BOX}>
             <table className="mff-table mff-table-compact mff-table-sticky">
               <thead>
@@ -120,8 +124,35 @@ function SentEmailsTab({ coreApi }) {
               </tbody>
             </table>
           </div>
-          {table.rows.length === 0 && <p className="mff-empty">No e-mails sent yet.</p>}
+          {table.rows.length === 0 && <p className="mff-empty">{emails.length === 0 ? 'No e-mails sent yet.' : 'No e-mails match.'}</p>}
         </>
+      )}
+      {may && test && draft !== null && (
+        <Dialog
+          title="Send all imaging e-mails to (test)"
+          onClose={resetDraft}
+          actions={(
+            <>
+              <button type="button" className="mff-btn" onClick={resetDraft}>Cancel</button>
+              <button
+                type="button" className="mff-btn mff-btn-primary" disabled={busy || draft.trim() === test.address}
+                onClick={() => save(draft.trim())}
+              >
+                Save
+              </button>
+            </>
+          )}
+        >
+          <div className="mff-field">
+            <label className="mff-label">
+              E-mail address
+              <input
+                type="email" className="mff-input mff-input-block" value={draft} maxLength={255} autoFocus
+                placeholder="empty: send to the owners" onChange={e => setDraft(e.target.value)}
+              />
+            </label>
+          </div>
+        </Dialog>
       )}
     </div>
   );
