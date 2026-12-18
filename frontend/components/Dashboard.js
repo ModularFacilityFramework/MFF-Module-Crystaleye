@@ -14,7 +14,6 @@
 import React from 'react';
 import SentEmailsTab from './SentEmailsTab';
 import UserMapTab from './UserMapTab';
-import usePageState from '../hooks/usePageState';
 import styles from '../styles/Dashboard.module.css';
 import manifest from '../../module.manifest.json';
 
@@ -40,7 +39,7 @@ function Dashboard({ coreApi }) {
   const { loading, pages } = coreApi.useModuleAccess(manifest.id);
   // The selected tab survives leaving the page and reloads, per user. A saved
   // tab that is gone or no longer visible falls back to the first one.
-  const [activeTab, setActiveTab] = usePageState(coreApi, 'crystaleye.dashboard.activeTab', null, v => v === null || typeof v === 'string');
+  const [activeTab, setActiveTab] = coreApi.usePageState('crystaleye.dashboard.activeTab', null, v => v === null || typeof v === 'string');
 
   if (loading) return <div style={loadingStyle}>Loading...</div>;
 

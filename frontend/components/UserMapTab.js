@@ -7,8 +7,7 @@
 // Kept per user: the search text, the table sorting and the unsaved texts (a
 // draft, until saved or cleared).
 import React, { useEffect, useMemo, useState } from 'react';
-import usePageState from '../hooks/usePageState';
-import { Tip } from './help';
+import manifest from '../../module.manifest.json';
 import styles from '../styles/WindowWidgets.module.css';
 import useCanWrite from './access';
 
@@ -34,7 +33,6 @@ const HEADINGS = [['user', 'MFF user'], ['rockmaker', 'RockMaker user'], ['setAt
 
 const isDraft = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && Object.values(value).every(v => typeof v === 'string');
-const unsortedRows = rows => ({ rows });
 
 // "First Last (username)", as core's lists do.
 const labelOf = u => (u.name ? `${u.name} (${u.username})` : u.username);
@@ -42,14 +40,14 @@ const labelOf = u => (u.name ? `${u.name} (${u.username})` : u.username);
 function UserMapTab({ coreApi }) {
   const { api } = coreApi;
   const may = useCanWrite(coreApi, 'rockmaker_users');
-  const useRows = coreApi.useSortedRows || unsortedRows;
-  const SortHeader = coreApi.ui && coreApi.ui.SortHeader;
-  const formatDateTime = coreApi.dates ? coreApi.dates.formatDateTime : () => '';
+  const { useSortedRows } = coreApi;
+  const { SortHeader, HelpTip } = coreApi.ui;
+  const { formatDateTime } = coreApi.dates;
   const [users, setUsers] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(null); // the username being saved
-  const [search, setSearch] = usePageState(coreApi, 'crystaleye.setup.userMap.search', '', v => typeof v === 'string');
-  const [draft, setDraft, resetDraft] = usePageState(coreApi, 'crystaleye.setup.userMap.draft', {}, isDraft);
+  const [search, setSearch] = coreApi.usePageState('crystaleye.setup.userMap.search', '', v => typeof v === 'string');
+  const [draft, setDraft, resetDraft] = coreApi.usePageState('crystaleye.setup.userMap.draft', {}, isDraft);
 
   useEffect(() => {
     let current = true;
@@ -63,7 +61,7 @@ function UserMapTab({ coreApi }) {
   const wanted = search.trim().toLowerCase();
   const shown = useMemo(() => rows.filter(u => wanted === ''
     || u.label.toLowerCase().includes(wanted) || u.rockmakerUser.toLowerCase().includes(wanted)), [rows, wanted]);
-  const table = useRows(shown, COLUMNS, { rememberAs: 'crystaleye.setup.userMap.table', defaultSort: { column: 'user', direction: 'asc' } });
+  const table = useSortedRows(shown, COLUMNS, { rememberAs: 'crystaleye.setup.userMap.table', defaultSort: { column: 'user', direction: 'asc' } });
 
   // A text typed and not saved wins over the saved one; a draft for a user who
   // no longer exists is ignored.
@@ -93,10 +91,10 @@ function UserMapTab({ coreApi }) {
   }
 
   const head = (column, label) => (column === 'rockmaker'
-    ? <Tip coreApi={coreApi} tab="rockmaker_users" tipKey="rockmaker-user" anchor="rockmaker-users">{label}</Tip> : label);
-  const heading = ([column, label]) => (SortHeader && table.toggle
-    ? <SortHeader key={column} table={table} column={column} label={label}>{head(column, label)}</SortHeader>
-    : <th key={column}>{head(column, label)}</th>);
+    ? <HelpTip module={manifest.id} tab="rockmaker_users" tipKey="rockmaker-user" anchor="rockmaker-users">{label}</HelpTip> : label);
+  const heading = ([column, label]) => (
+    <SortHeader key={column} table={table} column={column} label={label}>{head(column, label)}</SortHeader>
+  );
 
   if (users === null && !error) return <p className={styles.loading}>Loading the users...</p>;
   return (

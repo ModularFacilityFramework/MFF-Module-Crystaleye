@@ -4,12 +4,10 @@
 //
 // Kept per user: the table sorting and an unsaved test address.
 import React, { useEffect, useMemo, useState } from 'react';
-import usePageState from '../hooks/usePageState';
 import useCanWrite from './access';
 import styles from '../styles/WindowWidgets.module.css';
 
 const errorText = err => (err.response && err.response.data && err.response.data.error) || err.message;
-const unsortedRows = rows => ({ rows });
 
 const COLUMNS = {
   attemptedAt: { value: e => e.attemptedAt, type: 'date' },
@@ -29,16 +27,16 @@ const STATES = { sent: 'Sent', failed: 'Failed', sending: 'Sending' };
 
 function SentEmailsTab({ coreApi }) {
   const { api } = coreApi;
-  const useRows = coreApi.useSortedRows || unsortedRows;
-  const SortHeader = coreApi.ui && coreApi.ui.SortHeader;
-  const formatDateTime = coreApi.dates ? coreApi.dates.formatDateTime : () => '';
+  const { useSortedRows } = coreApi;
+  const { SortHeader } = coreApi.ui;
+  const { formatDateTime } = coreApi.dates;
   const may = useCanWrite(coreApi, 'sent_emails');
   const [emails, setEmails] = useState(null);
   const [test, setTest] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // A test address typed and not saved yet; null: none.
-  const [draft, setDraft, resetDraft] = usePageState(coreApi, 'crystaleye.sentEmails.testDraft', null, v => v === null || typeof v === 'string');
+  const [draft, setDraft, resetDraft] = coreApi.usePageState('crystaleye.sentEmails.testDraft', null, v => v === null || typeof v === 'string');
 
   useEffect(() => {
     let current = true;
@@ -49,7 +47,7 @@ function SentEmailsTab({ coreApi }) {
   }, [api]);
 
   const rows = useMemo(() => emails || [], [emails]);
-  const table = useRows(rows, COLUMNS, { rememberAs: 'crystaleye.sentEmails.table', defaultSort: { column: 'attemptedAt', direction: 'desc' } });
+  const table = useSortedRows(rows, COLUMNS, { rememberAs: 'crystaleye.sentEmails.table', defaultSort: { column: 'attemptedAt', direction: 'desc' } });
 
   const typed = draft === null ? (test ? test.address : '') : draft;
   async function save(address) {
@@ -101,9 +99,9 @@ function SentEmailsTab({ coreApi }) {
             <table className={styles.table}>
               <thead>
                 <tr>
-                  {HEADINGS.map(([column, label]) => (SortHeader && table.toggle
-                    ? <SortHeader key={column} table={table} column={column} label={label}>{label}</SortHeader>
-                    : <th key={column}>{label}</th>))}
+                  {HEADINGS.map(([column, label]) => (
+                    <SortHeader key={column} table={table} column={column} label={label}>{label}</SortHeader>
+                  ))}
                 </tr>
               </thead>
               <tbody>
