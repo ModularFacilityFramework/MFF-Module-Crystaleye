@@ -31,7 +31,6 @@ const COLUMNS = {
   setAt: { value: u => asDate(u.setAt), type: 'date' }
 };
 const TABLE_BOX = { maxHeight: 460 };
-const SEARCH_BOX = { maxWidth: 340, marginBottom: 8 };
 const HEADINGS = [['user', 'MFF user'], ['rockmaker', 'RockMaker user'], ['setAt', 'Set']];
 
 // The open Dialog: whose name is being changed and the text typed so far.
@@ -45,12 +44,11 @@ function UserMapTab({ coreApi }) {
   const { api } = coreApi;
   const may = useCanWrite(coreApi, 'rockmaker_users');
   const { useSortedRows } = coreApi;
-  const { SortHeader, HelpTip, Dialog } = coreApi.ui;
+  const { SortHeader, HelpTip, Dialog, SearchBox } = coreApi.ui;
   const { formatDateTime } = coreApi.dates;
   const [users, setUsers] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(null); // the username being saved
-  const [search, setSearch] = coreApi.usePageState('crystaleye.setup.userMap.search', '', v => typeof v === 'string');
   const [edit, setEdit, resetEdit] = coreApi.usePageState('crystaleye.setup.userMap.edit', null, isEdit);
 
   useEffect(() => {
@@ -62,10 +60,11 @@ function UserMapTab({ coreApi }) {
   }, [api]);
 
   const rows = useMemo(() => (users || []).map(u => ({ ...u, label: labelOf(u) })), [users]);
-  const wanted = search.trim().toLowerCase();
-  const shown = useMemo(() => rows.filter(u => wanted === ''
-    || u.label.toLowerCase().includes(wanted) || u.rockmakerUser.toLowerCase().includes(wanted)), [rows, wanted]);
-  const table = useSortedRows(shown, COLUMNS, { rememberAs: 'crystaleye.setup.userMap.table', defaultSort: { column: 'user', direction: 'asc' } });
+  const search = coreApi.useSearchedRows(rows, {
+    rememberAs: 'crystaleye.setup.userMap',
+    text: u => `${u.label} ${u.rockmakerUser}`
+  });
+  const table = useSortedRows(search.rows, COLUMNS, { rememberAs: 'crystaleye.setup.userMap.table', defaultSort: { column: 'user', direction: 'asc' } });
 
   // The Dialog is open for a user who still exists; a saved one for someone gone is ignored.
   const editing = may && edit && users ? rows.find(u => u.username === edit.username) : null;
@@ -102,10 +101,7 @@ function UserMapTab({ coreApi }) {
       {error && <p className="mff-error">{error}</p>}
       {users !== null && (
         <>
-          <input
-            className="mff-input" style={SEARCH_BOX} type="search" placeholder="Search users" value={search}
-            aria-label="Search users" onChange={e => setSearch(e.target.value)}
-          />
+          <SearchBox search={search} placeholder="Search users" />
           <div className="mff-table-wrap" style={TABLE_BOX}>
             <table className="mff-table mff-table-compact mff-table-sticky">
               <thead>

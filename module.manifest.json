@@ -1,7 +1,7 @@
 {
   "id": "crystaleye",
   "label": "CrystalEye",
-  "version": "0.1.59",
+  "version": "0.1.60",
   "tablePrefix": "crystaleye_",
   "mountPath": "/crystaleye",
   "backendEntry": "backend/index.js",

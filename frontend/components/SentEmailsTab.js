@@ -26,20 +26,18 @@ const HEADINGS = [
   ['images', 'Images'], ['owner', 'Owner'], ['to', 'To'], ['state', 'State']
 ];
 const TABLE_BOX = { maxHeight: 460 };
-const SEARCH_BOX = { maxWidth: 340, marginBottom: 8 };
 const STATES = { sent: 'Sent', failed: 'Failed', sending: 'Sending' };
 
 function SentEmailsTab({ coreApi }) {
   const { api } = coreApi;
   const { useSortedRows } = coreApi;
-  const { SortHeader, Dialog } = coreApi.ui;
+  const { SortHeader, Dialog, SearchBox } = coreApi.ui;
   const { formatDateTime } = coreApi.dates;
   const may = useCanWrite(coreApi, 'sent_emails');
   const [emails, setEmails] = useState(null);
   const [test, setTest] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [search, setSearch] = coreApi.usePageState('crystaleye.sentEmails.search', '', v => typeof v === 'string');
   // The test address being typed in the open Dialog; null: the Dialog is closed.
   const [draft, setDraft, resetDraft] = coreApi.usePageState('crystaleye.sentEmails.testDraft', null, v => v === null || typeof v === 'string');
 
@@ -51,11 +49,12 @@ function SentEmailsTab({ coreApi }) {
     return () => { current = false; };
   }, [api]);
 
-  const wanted = search.trim().toLowerCase();
-  const rows = useMemo(() => (emails || []).filter(e => wanted === ''
-    || [e.plateName, e.barcode, e.owner, e.to, STATES[e.state] || e.state].some(v => String(v || '').toLowerCase().includes(wanted))),
-  [emails, wanted]);
-  const table = useSortedRows(rows, COLUMNS, { rememberAs: 'crystaleye.sentEmails.table', defaultSort: { column: 'attemptedAt', direction: 'desc' } });
+  const rows = useMemo(() => emails || [], [emails]);
+  const search = coreApi.useSearchedRows(rows, {
+    rememberAs: 'crystaleye.sentEmails',
+    text: e => [e.plateName, e.barcode, e.owner, e.to, STATES[e.state] || e.state].join(' ')
+  });
+  const table = useSortedRows(search.rows, COLUMNS, { rememberAs: 'crystaleye.sentEmails.table', defaultSort: { column: 'attemptedAt', direction: 'desc' } });
 
   async function save(address) {
     setBusy(true);
@@ -95,10 +94,7 @@ function SentEmailsTab({ coreApi }) {
       )}
       {emails !== null && (
         <>
-          <input
-            className="mff-input" style={SEARCH_BOX} type="search" placeholder="Search e-mails" value={search}
-            aria-label="Search e-mails" onChange={e => setSearch(e.target.value)}
-          />
+          <SearchBox search={search} placeholder="Search sent e-mails" />
           <div className="mff-table-wrap" style={TABLE_BOX}>
             <table className="mff-table mff-table-compact mff-table-sticky">
               <thead>
