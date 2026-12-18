@@ -1,32 +1,4 @@
-/* Styles of the screen widgets (PlateMapWidget, HeatLegend) and the RockMaker users page. */
-.loading,
-.empty {
-  color: var(--ink-muted);
-  font-style: italic;
-}
-
-.error {
-  color: var(--danger);
-}
-
-.note {
-  color: var(--ink-muted);
-  font-size: 12px;
-}
-
-.search {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 5px 8px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  font-size: 13px;
-}
-
-.search {
-  max-width: 340px;
-  margin-bottom: 8px;
-}
+/* Styles of the screen widgets (PlateMapWidget, HeatLegend): the plate drawing and the heat legend. */
 
 .axis {
   fill: var(--ink-muted);
@@ -76,34 +48,6 @@
   stroke: var(--ink);
   stroke-width: 4;
   outline: none;
-}
-
-.tableScroll {
-  max-height: 460px;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background-color: var(--surface-alt);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.table th,
-.table td {
-  padding: 5px 8px;
-  border-bottom: 1px solid var(--line);
 }
 
 /* The widgets of the generated screens (components/screen/). */

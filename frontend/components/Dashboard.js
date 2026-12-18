@@ -14,7 +14,6 @@
 import React from 'react';
 import SentEmailsTab from './SentEmailsTab';
 import UserMapTab from './UserMapTab';
-import styles from '../styles/Dashboard.module.css';
 import manifest from '../../module.manifest.json';
 
 // `pages`: the tab shows when the user has any of these of the manifest's pages.
@@ -31,43 +30,37 @@ const rootStyle = { width: '100%', minWidth: 0, height: '100%', display: 'flex',
 const contentStyle = { flex: 1, minHeight: 0, overflow: 'auto' };
 const screenStyle = { flex: 1, minHeight: 0, overflow: 'hidden' };
 
-const loadingStyle = { textAlign: 'center', padding: '20px' };
 const noticeStyle = { padding: '20px' };
 
 function Dashboard({ coreApi }) {
-  // pages: the manifest's pages this user has; null when core knows of none.
+  // pages: the manifest's pages this user has.
   const { loading, pages } = coreApi.useModuleAccess(manifest.id);
   // The selected tab survives leaving the page and reloads, per user. A saved
   // tab that is gone or no longer visible falls back to the first one.
   const [activeTab, setActiveTab] = coreApi.usePageState('crystaleye.dashboard.activeTab', null, v => v === null || typeof v === 'string');
 
-  if (loading) return <div style={loadingStyle}>Loading...</div>;
+  if (loading) return <div className="mff-loading">Loading...</div>;
 
-  const ScreenHost = coreApi.ui && coreApi.ui.ScreenHost;
-  const visibleTabs = TABS.filter(tab => (!tab.screen || ScreenHost)
-    && (pages === null || tab.pages.some(page => pages.includes(page))));
+  const { ScreenHost } = coreApi.ui;
+  const visibleTabs = TABS.filter(tab => tab.pages.some(page => pages.includes(page)));
 
   const currentTab = visibleTabs.find(t => t.key === activeTab) || visibleTabs[0];
   if (!currentTab) {
-    return (
-      <div style={noticeStyle}>
-        {pages !== null && pages.includes('plates') && !ScreenHost
-          ? "CrystalEye's window needs a newer core (v0.1.280 or later)."
-          : "You don't have access to any tab in this module."}
-      </div>
-    );
+    return <div style={noticeStyle}>You don't have access to any tab in this module.</div>;
   }
   const ActiveComponent = currentTab.component;
 
   return (
     <div style={rootStyle}>
       {visibleTabs.length > 1 && (
-        <div className={styles.tabBar}>
+        <div className="mff-tabs" role="tablist">
           {visibleTabs.map(tab => (
             <button
               key={tab.key}
               type="button"
-              className={tab.key === currentTab.key ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+              role="tab"
+              aria-selected={tab.key === currentTab.key}
+              className="mff-tab"
               onClick={() => setActiveTab(tab.key)}
             >
               {tab.label}

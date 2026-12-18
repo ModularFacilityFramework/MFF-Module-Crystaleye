@@ -20,19 +20,15 @@ import PlateMapWidget from './components/screen/PlateMapWidget';
 import manifest from '../module.manifest.json';
 
 export function register(coreApi) {
-  // The custom widgets of CrystalEye's generated screens (core v0.1.280 or
-  // later; an older core has no screens).
-  if (coreApi.screens) {
-    coreApi.screens.registerWidget(manifest.id, 'PlateMapWidget', PlateMapWidget);
-    coreApi.screens.registerWidget(manifest.id, 'HeatLegend', HeatLegend);
-  }
+  // The custom widgets of CrystalEye's generated screens.
+  coreApi.screens.registerWidget(manifest.id, 'PlateMapWidget', PlateMapWidget);
+  coreApi.screens.registerWidget(manifest.id, 'HeatLegend', HeatLegend);
 
   coreApi.registerDashboardTab(manifest.id, {
     key: manifest.id,
     label: manifest.label,
     component: () => <Dashboard coreApi={coreApi} />,
-    // Core v0.1.275: the menu entry's icon, and a viewer page like Moorhen's: no
-    // padding, Focus mode on. An older core ignores these.
+    // The menu entry's icon, and a viewer page like Moorhen's: no padding, Focus mode on.
     icon: 'CE',
     focus: true,
     viewer: true

@@ -14,8 +14,7 @@ module.exports = function buildRouter(coreApi) {
   const router = express.Router();
 
   router.post('/internal/imaging-completed', async (req, res) => {
-    // An older core ignores serviceRoutes and would let a signed-in user through.
-    if (coreApi.serviceTokens !== true || !req.service || req.service.name !== 'nucleo') {
+    if (!req.service || req.service.name !== 'nucleo') {
       return res.status(403).json({ error: 'Only Nucleo may send this' });
     }
     const outcome = await receive(coreApi, coreApi.pool, req.body);

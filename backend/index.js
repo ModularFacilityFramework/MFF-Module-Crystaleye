@@ -16,7 +16,7 @@ const dailyReport = require('./dailyReport');
 module.exports = function register(coreApi) {
   // This module's own pool replaces core's coreApi.pool for its routes.
   const moduleApi = { ...coreApi, pool: createPool(coreApi.getModuleConfig()) };
-  if (coreApi.onUsernameChange) coreApi.onUsernameChange(followRename(moduleApi.pool));
+  coreApi.onUsernameChange(followRename(moduleApi.pool));
   const router = express.Router();
   router.use(buildPlateLinkRouter(moduleApi));
   router.use(buildRockmakerListRouter(moduleApi));
@@ -25,14 +25,12 @@ module.exports = function register(coreApi) {
   // E-mail to plate owners for each newly completed imaging (Nucleo's signal).
   router.use(buildSignalRouter(moduleApi));
   inspectionMail.start(moduleApi, moduleApi.pool);
-  // This module's sentence in core's daily report (core v0.1.379). The report is
-  // an extra: a fault here must not stop the module.
-  if (coreApi.registerDailyReport) {
-    try {
-      coreApi.registerDailyReport(dailyReport(moduleApi.pool), { area: 'data' });
-    } catch (err) {
-      console.warn('crystaleye: the daily report was not registered:', err.message);
-    }
+  // This module's sentence in core's daily report. The report is an extra: a
+  // fault here must not stop the module.
+  try {
+    coreApi.registerDailyReport(dailyReport(moduleApi.pool), { area: 'data' });
+  } catch (err) {
+    console.warn('crystaleye: the daily report was not registered:', err.message);
   }
   return {
     router,

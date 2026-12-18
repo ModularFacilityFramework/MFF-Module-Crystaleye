@@ -5,7 +5,6 @@
 // Kept per user: the table sorting and an unsaved test address.
 import React, { useEffect, useMemo, useState } from 'react';
 import useCanWrite from './access';
-import styles from '../styles/WindowWidgets.module.css';
 
 const errorText = err => (err.response && err.response.data && err.response.data.error) || err.message;
 
@@ -23,6 +22,7 @@ const HEADINGS = [
   ['attemptedAt', 'E-mailed'], ['inspectedAt', 'Imaged'], ['plate', 'Plate'], ['barcode', 'Barcode'],
   ['images', 'Images'], ['owner', 'Owner'], ['to', 'To'], ['state', 'State']
 ];
+const TABLE_BOX = { maxHeight: 460 };
 const STATES = { sent: 'Sent', failed: 'Failed', sending: 'Sending' };
 
 function SentEmailsTab({ coreApi }) {
@@ -64,28 +64,28 @@ function SentEmailsTab({ coreApi }) {
     }
   }
 
-  if (emails === null && !error) return <p className={styles.loading}>Loading the e-mails...</p>;
+  if (emails === null && !error) return <p className="mff-loading">Loading the e-mails...</p>;
   return (
     <div>
-      <p className={styles.note}>
+      <p className="mff-hint">
         E-mails sent to the owner of a plate when a new imaging of it was completed, newest first.
       </p>
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className="mff-error">{error}</p>}
       {test && (
         <p>
           <label>
             Send all imaging e-mails to (test){' '}
             <input
-              type="email" value={typed} maxLength={255} disabled={!may || busy}
+              type="email" className="mff-input" value={typed} maxLength={255} disabled={!may || busy}
               placeholder="empty: send to the owners" aria-label="Send all imaging e-mails to (test)"
               onChange={e => setDraft(e.target.value)}
             />
           </label>
           {' '}
           {may && (
-            <button type="button" disabled={busy || typed.trim() === test.address} onClick={() => save(typed.trim())}>Save</button>
+            <button type="button" className="mff-btn mff-btn-small" disabled={busy || typed.trim() === test.address} onClick={() => save(typed.trim())}>Save</button>
           )}
-          <span className={styles.note}>
+          <span className="mff-hint">
             {' '}
             {test.address
               ? `Every e-mail goes only to ${test.address}${test.isDefault ? ' (the developer\'s address, until you change it)' : ''}, with "[TEST for ...]" in the subject.`
@@ -95,8 +95,8 @@ function SentEmailsTab({ coreApi }) {
       )}
       {emails !== null && (
         <>
-          <div className={styles.tableScroll}>
-            <table className={styles.table}>
+          <div className="mff-table-wrap" style={TABLE_BOX}>
+            <table className="mff-table mff-table-compact mff-table-sticky">
               <thead>
                 <tr>
                   {HEADINGS.map(([column, label]) => (
@@ -120,7 +120,7 @@ function SentEmailsTab({ coreApi }) {
               </tbody>
             </table>
           </div>
-          {table.rows.length === 0 && <p className={styles.empty}>No e-mails sent yet.</p>}
+          {table.rows.length === 0 && <p className="mff-empty">No e-mails sent yet.</p>}
         </>
       )}
     </div>

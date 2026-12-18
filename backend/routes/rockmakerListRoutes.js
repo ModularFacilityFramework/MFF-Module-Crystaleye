@@ -2,7 +2,7 @@
 // the plate formats, the screens, and a check of a barcode. This module does not
 // open the RockMaker database. Each call is read live, through a quick request
 // of the CrystalEye tools program that core asks Nucleo to run for the calling
-// user (coreApi.nucleo.quick, core 0.1.246 or later; only the requests listed in
+// user (coreApi.nucleo.quick; only the requests listed in
 // module.manifest.json "nucleoQuick"). Nothing is stored or cached, and nothing
 // is hard-coded here. A read that fails answers with an error, never with an
 // empty list.

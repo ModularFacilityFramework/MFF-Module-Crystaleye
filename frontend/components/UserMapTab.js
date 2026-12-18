@@ -8,7 +8,6 @@
 // draft, until saved or cleared).
 import React, { useEffect, useMemo, useState } from 'react';
 import manifest from '../../module.manifest.json';
-import styles from '../styles/WindowWidgets.module.css';
 import useCanWrite from './access';
 
 const errorText = err => (err.response && err.response.data && err.response.data.error) || err.message;
@@ -29,6 +28,8 @@ const COLUMNS = {
   rockmaker: { value: u => u.rockmakerUser, type: 'text' },
   setAt: { value: u => asDate(u.setAt), type: 'date' }
 };
+const TABLE_BOX = { maxHeight: 460 };
+const SEARCH_BOX = { maxWidth: 340, marginBottom: 8 };
 const HEADINGS = [['user', 'MFF user'], ['rockmaker', 'RockMaker user'], ['setAt', 'Set']];
 
 const isDraft = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -96,23 +97,23 @@ function UserMapTab({ coreApi }) {
     <SortHeader key={column} table={table} column={column} label={label}>{head(column, label)}</SortHeader>
   );
 
-  if (users === null && !error) return <p className={styles.loading}>Loading the users...</p>;
+  if (users === null && !error) return <p className="mff-loading">Loading the users...</p>;
   return (
     <div>
-      <p className={styles.note}>
+      <p className="mff-hint">
         A person is matched to their RockMaker user by user name first. Fill in a RockMaker user only when the
         two names differ; a person with no match sees no plates.
       </p>
-      {!may && <p className={styles.note}>You can see this page but not change it.</p>}
-      {error && <p className={styles.error}>{error}</p>}
+      {!may && <p className="mff-hint">You can see this page but not change it.</p>}
+      {error && <p className="mff-error">{error}</p>}
       {users !== null && (
         <>
           <input
-            className={styles.search} type="search" placeholder="Search users" value={search}
+            className="mff-input" style={SEARCH_BOX} type="search" placeholder="Search users" value={search}
             aria-label="Search users" onChange={e => setSearch(e.target.value)}
           />
-          <div className={styles.tableScroll}>
-            <table className={styles.table}>
+          <div className="mff-table-wrap" style={TABLE_BOX}>
+            <table className="mff-table mff-table-compact mff-table-sticky">
               <thead>
                 <tr>{HEADINGS.map(heading)}</tr>
               </thead>
@@ -122,11 +123,11 @@ function UserMapTab({ coreApi }) {
                     <td>{u.label}</td>
                     <td>
                       <input
-                        type="text" value={textOf(u)} maxLength={255} placeholder={u.username} disabled={!may}
+                        type="text" className="mff-input" value={textOf(u)} maxLength={255} placeholder={u.username} disabled={!may}
                         aria-label={`RockMaker user of ${u.label}`} onChange={e => edit(u, e.target.value)}
                       />
                       {' '}
-                      {may && <button type="button" disabled={!changed(u) || busy !== null} onClick={() => save(u)}>Save</button>}
+                      {may && <button type="button" className="mff-btn mff-btn-small" disabled={!changed(u) || busy !== null} onClick={() => save(u)}>Save</button>}
                     </td>
                     <td>{asDate(u.setAt) ? `${formatDateTime(asDate(u.setAt))} ${u.setBy}` : ''}</td>
                   </tr>
@@ -134,7 +135,7 @@ function UserMapTab({ coreApi }) {
               </tbody>
             </table>
           </div>
-          {table.rows.length === 0 && <p className={styles.empty}>No users.</p>}
+          {table.rows.length === 0 && <p className="mff-empty">No users.</p>}
         </>
       )}
     </div>
